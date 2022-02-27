@@ -1,0 +1,36 @@
+import 'package:flutter/widgets.dart';
+
+/// A widget that upon tap attempts to hide the keyboard.
+class KeyboardHider extends StatelessWidget {
+  /// Creates a widget that on tap, hides the keyboard.
+  const KeyboardHider({
+    required this.child,
+    Key? key,
+  }) : super(key: key);
+
+  /// The widget below this widget in the tree.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: child,
+    );
+  }
+}
+
+extension ColorExtension on String {
+  toColor() {
+    var hexColor = replaceAll("#", "");
+    if (hexColor.length == 6) {
+      hexColor = "FF" + hexColor;
+    }
+    if (hexColor.length == 8) {
+      return Color(int.parse("0x$hexColor"));
+    }
+  }
+}
+
+
