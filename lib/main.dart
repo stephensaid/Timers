@@ -69,13 +69,15 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   List<MyTimer> timers = [];
   List<RunningTimer> runningTimers = [];
+  // ignore: unused_field
   late Timer _everySecond;
 
   @override
   void initState() {
     super.initState();
     getTimers();
-// defines a timer
+    print("check initState");
+    // defines a timer
     _everySecond = Timer.periodic(const Duration(seconds: 1), (Timer t) {
       setState(() {});
     });
@@ -270,11 +272,10 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   buildRunningCards(List<RunningTimer> runningTimers, int index) {
-    final theme = Theme.of(context);
     return Dismissible(
       key: UniqueKey(),
-      onDismissed: (direction) {
-        runningTimers.removeAt(index);
+      onDismissed: (direction) async {
+        await removeTimer(index);
       },
       background: Container(
         alignment: Alignment.centerLeft,
@@ -355,7 +356,7 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   textTitle(int index) {
-    // TODO: Wrap text depending on  size
+    // TODO: Wrap text depending on size
     if (runningTimers[index].title.length > 8) {
       return Text(
         runningTimers[index].title,
@@ -469,5 +470,9 @@ class _MyHomePageState extends State<MyHomePage> {
             ]),
       );
     }
+  }
+
+  removeTimer(index) async {
+    runningTimers.removeAt(index);
   }
 }

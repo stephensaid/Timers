@@ -128,6 +128,6 @@ class RunningTimer {
     this.duration,
     this.image,
     this.color,
-    this.startTime,
+    this.startTime
   );
 }
