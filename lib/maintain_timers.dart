@@ -1,8 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:timers/utils/timer_card.dart';
 import 'create_timer.dart';
 import 'models/timers.dart';
@@ -48,7 +46,7 @@ class _MaintainTimersState extends State<MaintainTimers> {
             fullscreenDialog: true,
             builder: (BuildContext context) => CreateTimer(),
           ));
-          getTimers();
+          await getTimers();
         },
       ),
       body: _listTimers(),
@@ -92,17 +90,19 @@ class _MaintainTimersState extends State<MaintainTimers> {
       key: UniqueKey(),
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
-          widget.storage.deleteImage(File(timers[index].image));
+          if (timers[index].image != "") {
+            widget.storage.deleteImage(File(timers[index].image));
+          }
+
           setState(() {
             timers.removeAt(index);
             setTimers();
           });
           return true;
         } else {
-          //TODO: edit timer entry
-          if (kDebugMode) {
-            print("Edit timer");
-          }
+          await Navigator.of(context).push(MaterialPageRoute(
+              builder: (context) => CreateTimer(timerIndex: index)));
+          await getTimers();
           return false;
         }
       },
@@ -157,18 +157,16 @@ class _MaintainTimersState extends State<MaintainTimers> {
                       padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
                       child: Text(
                         timers[index].title,
-                        style: Theme.of(context).textTheme.headline4?.copyWith(
-                            color: useWhiteForeground(timers[index].color)
-                                ? Colors.white
-                                : Colors.black),
+                        style: Theme.of(context)
+                            .textTheme
+                            .headline4
+                            ?.copyWith(color: timers[index].foreColor),
                       ),
+                      // style: TextStyle(color: timers[index].foreColor
                     ),
                     Text(
                       "Time: " + printDuration(timers[index].duration),
-                      style: TextStyle(
-                          color: useWhiteForeground(timers[index].color)
-                              ? Colors.white
-                              : Colors.black),
+                      style: TextStyle(color: timers[index].foreColor),
                     )
                   ],
                 ),

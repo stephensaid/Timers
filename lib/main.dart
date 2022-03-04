@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'create_timer.dart';
 import 'drawer_menu.dart';
+import 'maintain_timers.dart';
 import 'models/timers.dart';
 import 'utils/theme.dart';
 import 'utils/timer_card.dart';
@@ -76,15 +77,14 @@ class _MyHomePageState extends State<MyHomePage> {
   void initState() {
     super.initState();
     getTimers();
-    print("check initState");
     // defines a timer
     _everySecond = Timer.periodic(const Duration(seconds: 1), (Timer t) {
       setState(() {});
     });
   }
 
-  getTimers() {
-    widget.storage.readTimerJson().then((dynamic contents) {
+  getTimers() async {
+    await widget.storage.readTimerJson().then((dynamic contents) {
       setState(() {
         timers = contents;
       });
@@ -104,12 +104,10 @@ class _MyHomePageState extends State<MyHomePage> {
             context: context,
             builder: (BuildContext context) {
               return SizedBox(
-                // height: MediaQuery.of(context).size.height ,
                 child: Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.start,
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    // mainAxisSize: MainAxisSize.min,
                     children: [
                       Padding(
                         padding: const EdgeInsets.symmetric(
@@ -120,7 +118,7 @@ class _MyHomePageState extends State<MyHomePage> {
                             style: theme.textTheme.headline6),
                       ),
                       Expanded(
-                        child: buildList(),
+                        child: buildTimersList(),
                       ),
                     ],
                   ),
@@ -135,7 +133,7 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  buildList() {
+  buildTimersList() {
     final theme = Theme.of(context);
 
     if (timers.isNotEmpty) {
@@ -143,7 +141,7 @@ class _MyHomePageState extends State<MyHomePage> {
         padding: const EdgeInsets.symmetric(horizontal: 8.0),
         itemCount: timers.length,
         itemBuilder: (BuildContext context, int index) {
-          return buildCard(timers, index);
+          return buildTimerCard(timers, index);
         },
       );
     } else {
@@ -159,29 +157,59 @@ class _MyHomePageState extends State<MyHomePage> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16.0),
-              child: Text("Start a timer",
+              child: Text("Create a timer",
                   style: theme.textTheme.headlineSmall?.apply(
                       color: theme.colorScheme.onBackground.withOpacity(0.3))),
             ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).pop(); //close menu
+                Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => CreateTimer(),
+                    ));
+                Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => MaintainTimers(),
+                    ));
+              },
+              child: const Text("Maintain timers"),
+            )
           ]),
         ),
       );
     }
   }
 
-  buildCard(timers, index) {
+  buildTimerCard(timers, index) {
     return GestureDetector(
       onTap: () {
+        RunningTimer rt = RunningTimer(
+            timers[index].title,
+            timers[index].duration,
+            timers[index].image,
+            timers[index].color,
+            DateTime.now(),
+            timers[index].foreColor);
+
         setState(() {
-          RunningTimer rt = RunningTimer(
-              timers[index].title,
-              timers[index].duration,
-              timers[index].image,
-              timers[index].color,
-              DateTime.now());
           runningTimers.add(rt);
-          Navigator.pop(context);
+
+          runningTimers.sort((a, b) => a.startTime
+              .add(a.duration)
+              .difference(DateTime.now())
+              .inSeconds
+              .toInt()
+              .compareTo(b.startTime
+                  .add(b.duration)
+                  .difference(DateTime.now())
+                  .inSeconds
+                  .toInt()));
         });
+
+        Navigator.pop(context);
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -212,18 +240,15 @@ class _MyHomePageState extends State<MyHomePage> {
                       padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
                       child: Text(
                         timers[index].title,
-                        style: Theme.of(context).textTheme.headline4?.copyWith(
-                            color: useWhiteForeground(timers[index].color)
-                                ? Colors.white
-                                : Colors.black),
+                        style: Theme.of(context)
+                            .textTheme
+                            .headline4
+                            ?.copyWith(color: timers[index].foreColor),
                       ),
                     ),
                     Text(
                       "Time: " + printDuration(timers[index].duration),
-                      style: TextStyle(
-                          color: useWhiteForeground(timers[index].color)
-                              ? Colors.white
-                              : Colors.black),
+                      style: TextStyle(color: timers[index].foreColor),
                     )
                   ],
                 ),
@@ -238,7 +263,6 @@ class _MyHomePageState extends State<MyHomePage> {
 
   buildRunningTimers() {
     final theme = Theme.of(context);
-
     if (runningTimers.isNotEmpty) {
       return ListView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 8.0),
@@ -260,11 +284,10 @@ class _MyHomePageState extends State<MyHomePage> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16.0),
-              child: Text("Create a timer",
+              child: Text("Start a timer",
                   style: theme.textTheme.headlineSmall?.apply(
                       color: theme.colorScheme.onBackground.withOpacity(0.3))),
             ),
-            //TODO: Create an EleveatedButton to Maintain Timers
           ]),
         ),
       );
@@ -272,39 +295,14 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   buildRunningCards(List<RunningTimer> runningTimers, int index) {
-    return Dismissible(
-      key: UniqueKey(),
-      onDismissed: (direction) async {
-        await removeTimer(index);
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          runningTimers.removeAt(index);
+        });
       },
-      background: Container(
-        alignment: Alignment.centerLeft,
-        color: Colors.red,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 30.0),
-          child: Icon(
-            Icons.cancel,
-            size: 30,
-            color: Colors.white,
-          ),
-        ),
-      ),
-      secondaryBackground: Container(
-        alignment: Alignment.centerRight,
-        color: Colors.red,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20.0),
-          child: Icon(
-            Icons.cancel,
-            size: 30,
-            color: Colors.white,
-          ),
-        ),
-      ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: 3.0,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 3.0),
         child: Card(
           elevation: 6.0,
           color: runningTimers[index].color,
@@ -332,10 +330,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     ),
                     Text(
                       "Time: " + printDuration(runningTimers[index].duration),
-                      style: TextStyle(
-                          color: useWhiteForeground(runningTimers[index].color)
-                              ? Colors.white
-                              : Colors.black),
+                      style: TextStyle(color: runningTimers[index].foreColor),
                     )
                   ],
                 ),
@@ -360,24 +355,22 @@ class _MyHomePageState extends State<MyHomePage> {
     if (runningTimers[index].title.length > 8) {
       return Text(
         runningTimers[index].title,
-        style: Theme.of(context).textTheme.headline5?.copyWith(
-            color: useWhiteForeground(runningTimers[index].color)
-                ? Colors.white
-                : Colors.black),
+        style: Theme.of(context)
+            .textTheme
+            .headline5
+            ?.copyWith(color: runningTimers[index].foreColor),
       );
     } else {
       return Text(
         runningTimers[index].title,
-        style: Theme.of(context).textTheme.headline4?.copyWith(
-            color: useWhiteForeground(runningTimers[index].color)
-                ? Colors.white
-                : Colors.black),
+        style: Theme.of(context)
+            .textTheme
+            .headline4
+            ?.copyWith(color: runningTimers[index].foreColor),
       );
     }
   }
 
-// TODO: Sort running timers
-// TODO: Sound alarm when time is up
   getTimeBalance(int index) {
     final theme = Theme.of(context);
     String twoDigits(int n) => n.toString().padLeft(2, "0");
@@ -387,6 +380,7 @@ class _MyHomePageState extends State<MyHomePage> {
     Duration balance = endTime.difference(DateTime.now());
 
     if (balance.inSeconds <= 0) {
+      // TODO: Sound alarm when time is up
       return const Icon(
         Icons.alarm_on_outlined,
         size: 60,
@@ -396,17 +390,13 @@ class _MyHomePageState extends State<MyHomePage> {
       return RichText(
         text: TextSpan(
             text: balance.inSeconds.toString(),
-            style: theme.textTheme.displayMedium?.apply(
-                color: useWhiteForeground(timers[index].color)
-                    ? Colors.white
-                    : Colors.black),
+            style: theme.textTheme.displayMedium
+                ?.apply(color: runningTimers[index].foreColor),
             children: [
               TextSpan(
                   text: "s",
-                  style: theme.textTheme.headline6?.apply(
-                      color: useWhiteForeground(timers[index].color)
-                          ? Colors.white
-                          : Colors.black))
+                  style: theme.textTheme.headline6
+                      ?.apply(color: runningTimers[index].foreColor))
             ]),
       );
     } else if (balance.inHours < 1) {
@@ -414,23 +404,17 @@ class _MyHomePageState extends State<MyHomePage> {
       return RichText(
         text: TextSpan(
             text: balance.inMinutes.toString(),
-            style: theme.textTheme.displaySmall?.apply(
-                color: useWhiteForeground(timers[index].color)
-                    ? Colors.white
-                    : Colors.black),
+            style: theme.textTheme.displaySmall
+                ?.apply(color: runningTimers[index].foreColor),
             children: [
               TextSpan(
                   text: "m ",
-                  style: theme.textTheme.bodyLarge?.apply(
-                      color: useWhiteForeground(timers[index].color)
-                          ? Colors.white
-                          : Colors.black)),
+                  style: theme.textTheme.bodyLarge
+                      ?.apply(color: runningTimers[index].foreColor)),
               TextSpan(
                   text: (balance.inSeconds.remainder(60)).toString(),
-                  style: theme.textTheme.headlineSmall?.apply(
-                      color: useWhiteForeground(timers[index].color)
-                          ? Colors.white
-                          : Colors.black)),
+                  style: theme.textTheme.headlineSmall
+                      ?.apply(color: runningTimers[index].foreColor)),
             ]),
       );
     } else {
@@ -438,41 +422,27 @@ class _MyHomePageState extends State<MyHomePage> {
       return RichText(
         text: TextSpan(
             text: balance.inHours.toString(),
-            style: theme.textTheme.headlineSmall?.apply(
-                color: useWhiteForeground(timers[index].color)
-                    ? Colors.white
-                    : Colors.black),
+            style: theme.textTheme.headlineSmall
+                ?.apply(color: runningTimers[index].foreColor),
             children: [
               TextSpan(
                   text: ":",
-                  style: theme.textTheme.bodyLarge?.apply(
-                      color: useWhiteForeground(timers[index].color)
-                          ? Colors.white
-                          : Colors.black)),
+                  style: theme.textTheme.bodyLarge
+                      ?.apply(color: runningTimers[index].foreColor)),
               TextSpan(
                   text: (twoDigits(balance.inMinutes.remainder(60))).toString(),
-                  style: theme.textTheme.headlineSmall?.apply(
-                      color: useWhiteForeground(timers[index].color)
-                          ? Colors.white
-                          : Colors.black)),
+                  style: theme.textTheme.headlineSmall
+                      ?.apply(color: runningTimers[index].foreColor)),
               TextSpan(
                   text: "m ",
-                  style: theme.textTheme.bodyLarge?.apply(
-                      color: useWhiteForeground(timers[index].color)
-                          ? Colors.white
-                          : Colors.black)),
+                  style: theme.textTheme.bodyLarge
+                      ?.apply(color: runningTimers[index].foreColor)),
               TextSpan(
                   text: (balance.inSeconds.remainder(60)).toString(),
-                  style: theme.textTheme.headlineSmall?.apply(
-                      color: useWhiteForeground(timers[index].color)
-                          ? Colors.white
-                          : Colors.black)),
+                  style: theme.textTheme.headlineSmall
+                      ?.apply(color: runningTimers[index].foreColor)),
             ]),
       );
     }
-  }
-
-  removeTimer(index) async {
-    runningTimers.removeAt(index);
   }
 }

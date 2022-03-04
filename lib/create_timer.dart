@@ -34,7 +34,8 @@ List<Color> colors = [
 ];
 
 class CreateTimer extends StatefulWidget {
-  CreateTimer({Key? key}) : super(key: key);
+  final int timerIndex;
+  CreateTimer({Key? key, this.timerIndex = -1}) : super(key: key);
   final TimerStorage storage = TimerStorage();
 
   @override
@@ -49,21 +50,41 @@ class _CreateTimerState extends State<CreateTimer> {
   dynamic _pickImageError;
   String? _retrieveDataError;
   final ImagePicker _picker = ImagePicker();
+  bool editing = false;
+  int index = -1;
+  TextEditingController titleField = TextEditingController(text: "");
 
   List<MyTimer> timers = [];
 
   @override
-  void initState() {
+  initState() {
     super.initState();
+    index = widget.timerIndex;
+
     getTimers();
   }
 
   Future<void> getTimers() async {
-    widget.storage.readTimerJson().then((dynamic contents) {
-      setState(() {
-        timers = contents;
-      });
+    dynamic contents = await loadTimers();
+
+    setState(() {
+      timers = contents;
+
+      if (index >= 0) {
+        editing = true;
+        _title = timers[index].title;
+        _duration = timers[index].duration;
+        if (timers[index].image != '') {
+          _imageFile = XFile(timers[index].image);
+        }
+        _currentColor = timers[index].color;
+        titleField = TextEditingController(text: _title);
+      }
     });
+  }
+
+  loadTimers() async {
+    return await widget.storage.readTimerJson();
   }
 
   Future<void> setTimers() async {
@@ -76,11 +97,22 @@ class _CreateTimerState extends State<CreateTimer> {
       });
     }
 
-    MyTimer newTimer = MyTimer(_title, _duration, _savedImage, _currentColor);
-    timers.add(newTimer);
+    Color _foreColor =
+        useWhiteForeground(_currentColor) ? Colors.white : Colors.black;
+
+    if (editing) {
+      timers[index].title = _title;
+      timers[index].duration = _duration;
+      timers[index].image = _savedImage;
+      timers[index].color = _currentColor;
+      timers[index].foreColor = _foreColor;
+    } else {
+      MyTimer newTimer =
+          MyTimer(_title, _duration, _savedImage, _currentColor, _foreColor);
+      timers.add(newTimer);
+    }
 
     timers.map((timer) => timer.toJson()).toList();
-
     widget.storage.writeTimerJson(timers);
   }
 
@@ -194,6 +226,8 @@ class _CreateTimerState extends State<CreateTimer> {
                 vertical: 16,
               ),
               child: TextFormField(
+                textCapitalization: TextCapitalization.words,
+                controller: titleField,
                 decoration: const InputDecoration(
                     border: OutlineInputBorder(),
                     labelText: 'Title',

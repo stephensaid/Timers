@@ -70,12 +70,17 @@ class TimerStorage {
       var jsonResponse = jsonDecode(contents);
 
       for (var t in jsonResponse) {
-        MyTimer timer = MyTimer(t['title'], Duration(minutes: t['duration']),
-            t['image'], t['color'].toString().toColor());
+        MyTimer timer = MyTimer(
+          t['title'],
+          Duration(minutes: t['duration']),
+          t['image'],
+          t['color'].toString().toColor(),
+          t['foreColor'].toString().toColor(),
+        );
         timers.add(timer);
       }
 
-      return (timers);
+      return timers;
     } catch (e) {
       // If encountering an error, return 0
       return [];
@@ -94,12 +99,14 @@ class MyTimer {
   late Duration duration;
   late String image;
   late Color color;
+  late Color foreColor;
 
   MyTimer(
     this.title,
     this.duration,
     this.image,
     this.color,
+    this.foreColor,
   );
 
   Map<String, dynamic> toJson() {
@@ -108,6 +115,7 @@ class MyTimer {
     map['duration'] = duration.inMinutes;
     map['image'] = image;
     map['color'] = colorToString(color);
+    map['foreColor'] = colorToString(foreColor);
     return map;
   }
 
@@ -122,12 +130,14 @@ class RunningTimer {
   late String image;
   late Color color;
   late DateTime startTime;
+  late Color foreColor;
 
   RunningTimer(
     this.title,
     this.duration,
     this.image,
     this.color,
-    this.startTime
+    this.startTime,
+    this.foreColor,
   );
 }

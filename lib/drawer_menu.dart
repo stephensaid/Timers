@@ -25,6 +25,7 @@ class _AppDrawerMenuState extends State<AppDrawerMenu> {
           ),
           leading: const Icon(Icons.timer),
           onTap: () {
+            Navigator.of(context).pop();
             Navigator.push(
                 context,
                 MaterialPageRoute(
