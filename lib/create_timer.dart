@@ -191,7 +191,7 @@ class _CreateTimerState extends State<CreateTimer> {
                               _title,
                               style: Theme.of(context)
                                   .textTheme
-                                  .headline4
+                                  .headlineSmall
                                   ?.copyWith(
                                       color: useWhiteForeground(_currentColor)
                                           ? Colors.white
@@ -242,6 +242,7 @@ class _CreateTimerState extends State<CreateTimer> {
                     children: [
                       KeyboardHider(
                         child: DurationPicker(
+                          key: UniqueKey(),
                           duration: _duration,
                           height: 250,
                           width: 250,

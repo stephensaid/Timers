@@ -49,12 +49,14 @@ class MyApp extends StatelessWidget {
   }
 
   buildMyTheme(BuildContext context) {
+    Color themeColor = themeController.currentThemeColor;
+
     switch (themeController.currentTheme) {
       case "dark":
-        return myThemes(context, "darkTheme");
+        return myThemes(context, "darkTheme", themeColor);
       case "light":
       default:
-        return myThemes(context, "lightTheme");
+        return myThemes(context, "lightTheme", themeColor);
     }
   }
 }
@@ -153,13 +155,13 @@ class _MyHomePageState extends State<MyHomePage> {
             Icon(
               Icons.timer_outlined,
               size: 80,
-              color: theme.colorScheme.onSurface.withOpacity(0.2),
+              color: theme.colorScheme.onSurface.withOpacity(0.7),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16.0),
               child: Text("Create a timer",
                   style: theme.textTheme.headlineSmall?.apply(
-                      color: theme.colorScheme.onBackground.withOpacity(0.3))),
+                      color: theme.colorScheme.onSurface.withOpacity(0.7))),
             ),
             ElevatedButton(
               onPressed: () {
@@ -242,7 +244,7 @@ class _MyHomePageState extends State<MyHomePage> {
                         timers[index].title,
                         style: Theme.of(context)
                             .textTheme
-                            .headline4
+                            .headlineSmall
                             ?.copyWith(color: timers[index].foreColor),
                       ),
                     ),
@@ -280,13 +282,13 @@ class _MyHomePageState extends State<MyHomePage> {
             Icon(
               Icons.timer_outlined,
               size: 80,
-              color: theme.colorScheme.onSurface.withOpacity(0.2),
+              color: theme.colorScheme.onSurface.withOpacity(0.7),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16.0),
               child: Text("Start a timer",
                   style: theme.textTheme.headlineSmall?.apply(
-                      color: theme.colorScheme.onBackground.withOpacity(0.3))),
+                      color: theme.colorScheme.onSurface.withOpacity(0.7))),
             ),
           ]),
         ),
@@ -429,7 +431,7 @@ class _MyHomePageState extends State<MyHomePage> {
         runningTimers[index].title,
         style: Theme.of(context)
             .textTheme
-            .headline4
+            .headlineSmall
             ?.copyWith(color: runningTimers[index].foreColor),
       );
     }
@@ -460,7 +462,7 @@ class _MyHomePageState extends State<MyHomePage> {
             children: [
               TextSpan(
                   text: "s",
-                  style: theme.textTheme.headline6
+                  style: theme.textTheme.titleLarge
                       ?.apply(color: runningTimers[index].foreColor))
             ]),
       );

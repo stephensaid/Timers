@@ -159,7 +159,7 @@ class _MaintainTimersState extends State<MaintainTimers> {
                         timers[index].title,
                         style: Theme.of(context)
                             .textTheme
-                            .headline4
+                            .headlineSmall
                             ?.copyWith(color: timers[index].foreColor),
                       ),
                       // style: TextStyle(color: timers[index].foreColor

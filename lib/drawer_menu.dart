@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'maintain_timers.dart';
 import 'utils/theme.dart';
+import 'settings.dart';
 
 class AppDrawerMenu extends StatefulWidget {
   const AppDrawerMenu({Key? key}) : super(key: key);
@@ -23,7 +24,7 @@ class _AppDrawerMenuState extends State<AppDrawerMenu> {
             'Maintain timers',
             style: Theme.of(context).textTheme.bodyLarge,
           ),
-          leading: const Icon(Icons.timer),
+          leading: const Icon(Icons.timer_outlined),
           onTap: () {
             Navigator.of(context).pop();
             Navigator.push(
@@ -38,10 +39,11 @@ class _AppDrawerMenuState extends State<AppDrawerMenu> {
             'Settings',
             style: Theme.of(context).textTheme.bodyLarge,
           ),
-          leading: const Icon(Icons.settings),
+          leading: const Icon(Icons.settings_outlined),
           onTap: () {
-            // Update the state of the app.
-            // ...
+            Navigator.of(context).pop();
+            Navigator.push(context,
+                MaterialPageRoute(builder: (context) => const SettingsPage()));
           },
         ),
         ListTile(
@@ -49,7 +51,7 @@ class _AppDrawerMenuState extends State<AppDrawerMenu> {
             'Dark mode',
             style: Theme.of(context).textTheme.bodyLarge,
           ),
-          leading: const Icon(Icons.brightness_6_sharp),
+          leading: const Icon(Icons.brightness_6_outlined),
           // ignore: prefer_const_constructors
           trailing: ChangeThemeButtonWidget(),
         ),
@@ -66,13 +68,16 @@ class _AppDrawerMenuState extends State<AppDrawerMenu> {
           child: Row(children: [
             const Padding(
               padding: EdgeInsets.only(right: 8.0, left: 1.0),
-              child: Icon(Icons.timer),
+              child: Icon(Icons.timer_outlined),
             ),
             Padding(
               padding: const EdgeInsets.only(left: 16.0),
               child: Text(
                 'Timers',
-                style: Theme.of(context).textTheme.headlineSmall,
+                style: Theme.of(context)
+                    .textTheme
+                    .headlineSmall
+                    ?.apply(fontWeightDelta: 3),
               ),
             ),
           ]),
