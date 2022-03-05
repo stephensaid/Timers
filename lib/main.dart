@@ -296,10 +296,74 @@ class _MyHomePageState extends State<MyHomePage> {
 
   buildRunningCards(List<RunningTimer> runningTimers, int index) {
     return GestureDetector(
-      onTap: () {
-        setState(() {
+      onDoubleTap: () {
+        if (runningTimers[index]
+            .startTime
+            .add(runningTimers[index].duration)
+            .isBefore(DateTime.now())) {
           runningTimers.removeAt(index);
-        });
+        } else {
+          showDialog(
+              context: context,
+              builder: (BuildContext context) {
+                return AlertDialog(
+                  elevation: 24.0,
+                  title: const Text("Delete timer"),
+                  content: Container(
+                    height: 100,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      color: runningTimers[index].color,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 8.0, horizontal: 24.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding:
+                                const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                            child: textTitle(index),
+                          ),
+                          Text(
+                            "Time: " +
+                                printDuration(runningTimers[index].duration),
+                            style: TextStyle(
+                                color: runningTimers[index].foreColor),
+                          )
+                        ],
+                      ),
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      child: const Text('CANCEL'),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                    TextButton(
+                      child: const Text('DELETE',
+                          style: TextStyle(color: Colors.red)),
+                      onPressed: () {
+                        runningTimers.removeAt(index);
+                        Navigator.of(context).pop();
+                      },
+                    ),
+                  ],
+                );
+              });
+        }
+      },
+      onTap: () {
+        if (runningTimers[index]
+            .startTime
+            .add(runningTimers[index].duration)
+            .isBefore(DateTime.now())) {
+          setState(() {
+            runningTimers.removeAt(index);
+          });
+        }
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 3.0),
@@ -381,9 +445,10 @@ class _MyHomePageState extends State<MyHomePage> {
 
     if (balance.inSeconds <= 0) {
       // TODO: Sound alarm when time is up
-      return const Icon(
+      return Icon(
         Icons.alarm_on_outlined,
         size: 60,
+        color: runningTimers[index].foreColor,
       );
     } else if (balance.inMinutes < 1) {
       // SECONDS
