@@ -102,6 +102,8 @@ myThemes(BuildContext context, String theme) {
             ),
           ),
         ),
+        textButtonTheme: TextButtonThemeData(
+            style: TextButton.styleFrom(primary: Colors.white60)),
       );
     case "lightTheme":
     default:
