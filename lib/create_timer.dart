@@ -64,27 +64,23 @@ class _CreateTimerState extends State<CreateTimer> {
     getTimers();
   }
 
-  Future<void> getTimers() async {
-    dynamic contents = await loadTimers();
+  getTimers() async {
+    await widget.storage.readTimerJson().then((contents) {
+      setState(() {
+        timers = contents;
 
-    setState(() {
-      timers = contents;
-
-      if (index >= 0) {
-        editing = true;
-        _title = timers[index].title;
-        _duration = timers[index].duration;
-        if (timers[index].image != '') {
-          _imageFile = XFile(timers[index].image);
+        if (index >= 0) {
+          editing = true;
+          _title = timers[index].title;
+          _duration = timers[index].duration;
+          if (timers[index].image != '') {
+            _imageFile = XFile(timers[index].image);
+          }
+          _currentColor = timers[index].color;
+          titleField = TextEditingController(text: _title);
         }
-        _currentColor = timers[index].color;
-        titleField = TextEditingController(text: _title);
-      }
+      });
     });
-  }
-
-  loadTimers() async {
-    return await widget.storage.readTimerJson();
   }
 
   Future<void> setTimers() async {
@@ -168,10 +164,6 @@ class _CreateTimerState extends State<CreateTimer> {
                                   switch (snapshot.connectionState) {
                                     case ConnectionState.none:
                                     case ConnectionState.waiting:
-                                    // return const Text(
-                                    //   'Set icon here',
-                                    //   textAlign: TextAlign.center,
-                                    // );
                                     case ConnectionState.done:
                                       return _previewImages();
                                     default:
@@ -269,6 +261,7 @@ class _CreateTimerState extends State<CreateTimer> {
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: BlockPicker(
+                  key: UniqueKey(),
                   pickerColor: _currentColor,
                   onColorChanged: changeColor,
                   availableColors: colors,
