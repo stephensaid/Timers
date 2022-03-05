@@ -52,10 +52,6 @@ class _AppDrawerMenuState extends State<AppDrawerMenu> {
           leading: const Icon(Icons.brightness_6_sharp),
           // ignore: prefer_const_constructors
           trailing: ChangeThemeButtonWidget(),
-          onTap: () {
-            // Update the state of the app.
-            // ...
-          },
         ),
       ],
     ));
