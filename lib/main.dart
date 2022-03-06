@@ -7,6 +7,7 @@ import 'create_timer.dart';
 import 'drawer_menu.dart';
 import 'maintain_timers.dart';
 import 'models/timers.dart';
+import 'utils/app_preferences.dart';
 import 'utils/theme.dart';
 import 'utils/timer_card.dart';
 
@@ -16,27 +17,27 @@ void main() async {
   // load the shared preferences from disk before the app is started
   final prefs = await SharedPreferences.getInstance();
 
-  // create new theme controller, which will get the currently selected from shared preferences
-  final themeController = ThemeController(prefs);
+  // create new app preferences controller, which will get the currently selected from shared preferences
+  final appPreferences = AppPreferences(prefs);
 
-  runApp(MyApp(themeController: themeController));
+  runApp(MyApp(appPreferences: appPreferences));
 }
 
 class MyApp extends StatelessWidget {
-  final ThemeController themeController;
+  final AppPreferences appPreferences;
 
-  const MyApp({Key? key, required this.themeController}) : super(key: key);
+  const MyApp({Key? key, required this.appPreferences}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     // use AnimatedBuilder to listen to theme changes (listen to ChangeNotifier)
     // the app will be rebuilt when the theme changes
     return AnimatedBuilder(
-      animation: themeController,
+      animation: appPreferences,
       builder: (context, _) {
-        // wrap app in inherited widget to provide the ThemeController to all pages
-        return ThemeControllerProvider(
-          controller: themeController,
+        // wrap app in inherited widget to provide the AppPreferences to all pages
+        return AppPreferencesProvider(
+          controller: appPreferences,
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             title: 'Timers',
@@ -49,9 +50,9 @@ class MyApp extends StatelessWidget {
   }
 
   buildMyTheme(BuildContext context) {
-    Color themeColor = themeController.currentThemeColor;
+    Color themeColor = appPreferences.currentThemeColor;
 
-    switch (themeController.currentTheme) {
+    switch (appPreferences.currentTheme) {
       case "dark":
         return myThemes(context, "darkTheme", themeColor);
       case "light":
