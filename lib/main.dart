@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:date_format/date_format.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wakelock/wakelock.dart';
 
 import 'create_timer.dart';
 import 'drawer_menu.dart';
@@ -30,6 +33,11 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // // set initial always on setting
+
+    bool _alwaysOn = appPreferences.alwaysOn;
+    Wakelock.toggle(enable: _alwaysOn);
+
     // use AnimatedBuilder to listen to theme changes (listen to ChangeNotifier)
     // the app will be rebuilt when the theme changes
     return AnimatedBuilder(
@@ -71,8 +79,10 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
+  final scaffoldKey = GlobalKey<ScaffoldState>();
   List<MyTimer> timers = [];
   List<RunningTimer> runningTimers = [];
+  List<RunningTimer> elapsedTimers = [];
   // ignore: unused_field
   late Timer _everySecond;
 
@@ -80,6 +90,7 @@ class _MyHomePageState extends State<MyHomePage> {
   void initState() {
     super.initState();
     getTimers();
+    // TODO: Only run timer when we have running timers
     // defines a timer
     _everySecond = Timer.periodic(const Duration(seconds: 1), (Timer t) {
       setState(() {});
@@ -97,43 +108,51 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     return Scaffold(
-      appBar: AppBar(title: const Text("Timers")),
-      drawer: const Drawer(child: AppDrawerMenu()),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          await getTimers();
-          showModalBottomSheet<void>(
-            context: context,
-            builder: (BuildContext context) {
-              return SizedBox(
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 12.0,
-                          horizontal: 12,
+        key: scaffoldKey,
+        appBar: AppBar(title: const Text("Timers")),
+        drawer: const Drawer(child: AppDrawerMenu()),
+        floatingActionButton: FloatingActionButton(
+          onPressed: () async {
+            await getTimers();
+            showModalBottomSheet<void>(
+              context: context,
+              builder: (BuildContext context) {
+                return SizedBox(
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 12.0,
+                            horizontal: 12,
+                          ),
+                          child: Text("Select timer",
+                              style: theme.textTheme.headline6),
                         ),
-                        child: Text("Select timer",
-                            style: theme.textTheme.headline6),
-                      ),
-                      Expanded(
-                        child: buildTimersList(),
-                      ),
-                    ],
+                        Expanded(
+                          child: buildTimersList(),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
-          );
-        },
-        child: const Icon(Icons.add),
-      ),
-      body: buildRunningTimers(),
-    );
+                );
+              },
+            );
+          },
+          child: const Icon(Icons.add),
+        ),
+        body: Column(
+          children: [
+            showElapsedTimersCard(),
+            Expanded(
+              child: buildRunningTimersList(),
+            )
+          ],
+        ));
   }
 
   buildTimersList() {
@@ -264,15 +283,20 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  buildRunningTimers() {
+  buildRunningTimersList() {
+    // showElapsedTimers();
+
     final theme = Theme.of(context);
     if (runningTimers.isNotEmpty) {
-      return ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 8.0),
-        itemCount: runningTimers.length,
-        itemBuilder: (BuildContext context, int index) {
-          return buildRunningCards(runningTimers, index);
-        },
+      return Padding(
+        padding: const EdgeInsets.only(top: 8.0),
+        child: ListView.builder(
+          padding: const EdgeInsets.symmetric(horizontal: 8.0),
+          itemCount: runningTimers.length,
+          itemBuilder: (BuildContext context, int index) {
+            return buildRunningTimerCards(runningTimers, index);
+          },
+        ),
       );
     } else {
       return Center(
@@ -297,7 +321,7 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 
-  buildRunningCards(List<RunningTimer> runningTimers, int index) {
+  buildRunningTimerCards(List<RunningTimer> runningTimers, int index) {
     return GestureDetector(
       onDoubleTap: () {
         if (runningTimers[index]
@@ -424,7 +448,7 @@ class _MyHomePageState extends State<MyHomePage> {
         runningTimers[index].title,
         style: Theme.of(context)
             .textTheme
-            .headline5
+            .titleMedium
             ?.copyWith(color: runningTimers[index].foreColor),
       );
     } else {
@@ -447,12 +471,9 @@ class _MyHomePageState extends State<MyHomePage> {
     Duration balance = endTime.difference(DateTime.now());
 
     if (balance.inSeconds <= 0) {
-      // TODO: Sound alarm when time is up
-      return Icon(
-        Icons.alarm_on_outlined,
-        size: 60,
-        color: runningTimers[index].foreColor,
-      );
+      elapsedTimers.add(runningTimers[index]);
+      runningTimers.removeAt(index);
+      soundAlarm(elapsedTimers.length - 1);
     } else if (balance.inMinutes < 1) {
       // SECONDS
       return RichText(
@@ -512,5 +533,171 @@ class _MyHomePageState extends State<MyHomePage> {
             ]),
       );
     }
+  }
+
+  soundAlarm(int index) {
+    FlutterRingtonePlayer.play(
+      android: AndroidSounds.notification,
+      ios: IosSounds.glass,
+      looping: false, // Android only - API >= 28
+      volume: 1.0, // Android only - API >= 28
+      asAlarm: true, // Android only - all APIs
+    );
+  }
+
+  buildElapsedTimersList() {
+    if (elapsedTimers.isNotEmpty) {
+      elapsedTimers.sort((a, b) => b.startTime
+          .add(b.duration)
+          .difference(DateTime.now())
+          .inSeconds
+          .toInt()
+          .compareTo(a.startTime
+              .add(a.duration)
+              .difference(DateTime.now())
+              .inSeconds
+              .toInt()));
+
+      return Padding(
+        padding: const EdgeInsets.only(top: 36.0),
+        child: ListView.builder(
+          padding: const EdgeInsets.symmetric(horizontal: 8.0),
+          itemCount: elapsedTimers.length,
+          itemBuilder: (BuildContext context, int index) {
+            return buildElapsedTimerCards(elapsedTimers, index);
+          },
+        ),
+      );
+    }
+  }
+
+  buildElapsedTimerCards(List<RunningTimer> elapsedTimers, int index) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3.0),
+      child: Card(
+        elevation: 6.0,
+        color: elapsedTimers[index].color,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        child: Container(
+          height: 100,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            color: elapsedTimers[index].color,
+          ),
+          child: Row(
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 0, right: 18.0),
+                child: getMyIcon(elapsedTimers[index]),
+              ),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                    child: Text(
+                      elapsedTimers[index].title,
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineSmall
+                          ?.copyWith(color: elapsedTimers[index].foreColor),
+                    ),
+                  ),
+                  Text(
+                    "Time: " + printDuration(elapsedTimers[index].duration),
+                    style: TextStyle(color: elapsedTimers[index].foreColor),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8.0),
+                    child: Text(
+                        "Ended: ${formatDate(elapsedTimers[index].startTime.add(elapsedTimers[index].duration), [
+                              HH,
+                              ':',
+                              nn
+                            ])}",
+                        style:
+                            TextStyle(color: elapsedTimers[index].foreColor)),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              SizedBox(
+                width: 120,
+                height: 100,
+                child: Center(
+                  child: Icon(
+                    Icons.alarm_on_outlined,
+                    size: 60,
+                    color: elapsedTimers[index].foreColor,
+                  ),
+                ),
+              )
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  showElapsedTimersCard() {
+    if (elapsedTimers.isEmpty) return Container();
+
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(8.0),
+      child: Card(
+        color: theme.colorScheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        elevation: 10,
+        key: UniqueKey(),
+        child: SizedBox(
+          width: MediaQuery.of(context).size.width,
+          height: 100,
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Text("Show elpased timers",
+                  style: theme.textTheme.titleMedium),
+            ),
+            const Divider(),
+            SizedBox(
+              height: 40,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () {
+                        scaffoldKey.currentState!.showBottomSheet(
+                          (context) {
+                            return Container(
+                                color: theme.colorScheme.surfaceVariant,
+                                height: 450,
+                                child: buildElapsedTimersList());
+                          },
+                        );
+                      },
+                      child: const Text("SHOW"),
+                    ),
+                  ),
+                  const VerticalDivider(
+                    thickness: 1.0,
+                  ),
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        elapsedTimers.clear();
+                      },
+                      child: const Text("CLEAR"),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          ]),
+        ),
+      ),
+    );
   }
 }
