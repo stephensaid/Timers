@@ -145,12 +145,10 @@ class _MyHomePageState extends State<MyHomePage> {
           },
           child: const Icon(Icons.add),
         ),
-        body: Column(
-          children: [
-            showElapsedTimersCard(),
-            Expanded(
-              child: buildRunningTimersList(),
-            )
+        body: CustomScrollView(
+          slivers: [
+            buildElapsedTimersList(),
+            buildRunningTimersList(),
           ],
         ));
   }
@@ -284,38 +282,38 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   buildRunningTimersList() {
-    // showElapsedTimers();
-
     final theme = Theme.of(context);
     if (runningTimers.isNotEmpty) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 8.0),
-        child: ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 8.0),
-          itemCount: runningTimers.length,
-          itemBuilder: (BuildContext context, int index) {
+      return SliverList(
+        delegate: SliverChildBuilderDelegate(
+          (BuildContext context, int index) {
             return buildRunningTimerCards(runningTimers, index);
           },
+          childCount: runningTimers.length,
         ),
       );
     } else {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.only(top: 150.0),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            Icon(
-              Icons.timer_outlined,
-              size: 80,
-              color: theme.colorScheme.onSurface.withOpacity(0.7),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16.0),
-              child: Text("Start a timer",
-                  style: theme.textTheme.headlineSmall?.apply(
-                      color: theme.colorScheme.onSurface.withOpacity(0.7))),
-            ),
-          ]),
+      return SliverFillRemaining(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 150.0),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.timer_outlined,
+                    size: 80,
+                    color: theme.colorScheme.onSurface.withOpacity(0.7),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16.0),
+                    child: Text("Start a timer",
+                        style: theme.textTheme.headlineSmall?.apply(
+                            color:
+                                theme.colorScheme.onSurface.withOpacity(0.7))),
+                  ),
+                ]),
+          ),
         ),
       );
     }
@@ -558,15 +556,17 @@ class _MyHomePageState extends State<MyHomePage> {
               .inSeconds
               .toInt()));
 
-      return Padding(
-        padding: const EdgeInsets.only(top: 36.0),
-        child: ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 8.0),
-          itemCount: elapsedTimers.length,
-          itemBuilder: (BuildContext context, int index) {
+      return SliverList(
+        delegate: SliverChildBuilderDelegate(
+          (BuildContext context, int index) {
             return buildElapsedTimerCards(elapsedTimers, index);
           },
+          childCount: elapsedTimers.length,
         ),
+      );
+    } else {
+      return SliverToBoxAdapter(
+        child: Container(),
       );
     }
   }
@@ -640,64 +640,72 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  showElapsedTimersCard() {
-    if (elapsedTimers.isEmpty) return Container();
+  // showElapsedTimersCard() {
+  //   if (elapsedTimers.isEmpty) return Container();
 
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(8.0),
-      child: Card(
-        color: theme.colorScheme.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        elevation: 10,
-        key: UniqueKey(),
-        child: SizedBox(
-          width: MediaQuery.of(context).size.width,
-          height: 100,
-          child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Text("Show elpased timers",
-                  style: theme.textTheme.titleMedium),
-            ),
-            const Divider(),
-            SizedBox(
-              height: 40,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () {
-                        scaffoldKey.currentState!.showBottomSheet(
-                          (context) {
-                            return Container(
-                                color: theme.colorScheme.surfaceVariant,
-                                height: 450,
-                                child: buildElapsedTimersList());
-                          },
-                        );
-                      },
-                      child: const Text("SHOW"),
-                    ),
-                  ),
-                  const VerticalDivider(
-                    thickness: 1.0,
-                  ),
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        elapsedTimers.clear();
-                      },
-                      child: const Text("CLEAR"),
-                    ),
-                  ),
-                ],
-              ),
-            )
-          ]),
-        ),
-      ),
-    );
-  }
+  //   return SingleChildScrollView(
+  //     child: ExpansionTile(
+  //       title: const Text("Elapsed timers"),
+  //       children: [buildElapsedTimersList()],
+  //     ),
+  //   );
+
+  // }
 }
+
+
+  // Padding(
+    //   padding: const EdgeInsets.all(8.0),
+    //   child: Card(
+    //     color: theme.colorScheme.surface,
+    //     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    //     elevation: 10,
+    //     key: UniqueKey(),
+    //     child: SizedBox(
+    //       width: MediaQuery.of(context).size.width,
+    //       height: 100,
+    //       child: Column(children: [
+    //         Padding(
+    //           padding: const EdgeInsets.all(8.0),
+    //           child: Text("Show elpased timers",
+    //               style: theme.textTheme.titleMedium),
+    //         ),
+    //         const Divider(),
+    //         SizedBox(
+    //           height: 40,
+    //           child: Row(
+    //             children: [
+    //               Expanded(
+    //                 child: TextButton(
+    //                   onPressed: () {
+    //                     scaffoldKey.currentState!.showBottomSheet(
+    //                       (context) {
+    //                         return Container(
+    //                             color: theme.colorScheme.surfaceVariant,
+    //                             height: 450,
+    //                             child: buildElapsedTimersList());
+    //                       },
+    //                     );
+    //                   },
+    //                   child: const Text("SHOW"),
+    //                 ),
+    //               ),
+    //               const VerticalDivider(
+    //                 thickness: 1.0,
+    //               ),
+    //               Expanded(
+    //                 child: TextButton(
+    //                   onPressed: () {
+    //                     Navigator.of(context).pop();
+    //                     elapsedTimers.clear();
+    //                   },
+    //                   child: const Text("CLEAR"),
+    //                 ),
+    //               ),
+    //             ],
+    //           ),
+    //         )
+    //       ]),
+    //     ),
+    //   ),
+    // );
