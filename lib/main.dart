@@ -299,6 +299,7 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   buildRunningTimerCards(List<RunningTimer> runningTimers, int index) {
+    // if (runningTimers.length - 1 < index) return;
     return GestureDetector(
       onDoubleTap: () {
         showDialog(
