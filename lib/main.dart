@@ -310,15 +310,11 @@ class _MyHomePageState extends State<MyHomePage> {
                 title: const Text("Delete timer"),
                 content: Container(
                   height: 100,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    color: runningTimers[index].color,
-                  ),
+                  decoration:
+                      getContainerDecoration(runningTimers[index].color),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        vertical: 8.0, horizontal: 24.0),
+                    padding: const EdgeInsets.symmetric(horizontal: 24.0),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.start,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Padding(
@@ -342,7 +338,9 @@ class _MyHomePageState extends State<MyHomePage> {
                     child: const Text('DELETE',
                         style: TextStyle(color: Colors.red)),
                     onPressed: () {
-                      runningTimers.removeAt(index);
+                      setState(() {
+                        runningTimers.removeAt(index);
+                      });
                       Navigator.of(context).pop();
                     },
                   ),
@@ -403,10 +401,16 @@ class _MyHomePageState extends State<MyHomePage> {
     Duration balance = endTime.difference(DateTime.now());
 
     if (balance.inSeconds <= 0) {
-      elapsedTimers.add(runningTimers[index]);
-      runningTimers.removeAt(index);
-      soundAlarm(elapsedTimers.length - 1);
-    } else if (balance.inMinutes < 1) {
+      //TODO : resolve bug... this is taking away the runningTimer which card is being built at the moment
+      setState(() {
+        elapsedTimers.add(runningTimers[index]);
+        runningTimers.removeAt(index);
+        soundAlarm(elapsedTimers.length - 1);
+        return;
+      });
+    }
+
+    if (balance.inMinutes < 1) {
       // SECONDS
       return RichText(
         text: TextSpan(
