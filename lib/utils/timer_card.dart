@@ -12,15 +12,15 @@ String printDuration(Duration duration) {
   return "${duration.inHours}h ${twoDigits(duration.inMinutes.remainder(60))}";
 }
 
-getMyIcon(timer) {
+getMyIcon(timer, context) {
   if (timer.image == "") {
-    return const SizedBox(
+    return SizedBox(
       height: 100,
       width: 100,
       child: Icon(
         Icons.image,
         size: 50,
-        // color: useWhiteForeground(timer.color) ? Colors.white : Colors.black,
+        color: Theme.of(context).colorScheme.onSurface,
       ),
     );
   } else {
@@ -44,7 +44,14 @@ getMyIcon(timer) {
   }
 }
 
-getContainerDecoration(Color color) => BoxDecoration(
-        border: Border(
-      bottom: BorderSide(width: 8.0, color: color),
-    ));
+getContainerDecoration(Color color) {
+  // TODO: return two styles of cards
+  // 1. coloured container - we could also select a shade
+  // return BoxDecoration(color: color);
+
+  // 2. underlined container
+  return BoxDecoration(
+      border: Border(
+    bottom: BorderSide(width: 8.0, color: color),
+  ));
+}

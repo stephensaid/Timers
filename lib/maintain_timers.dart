@@ -136,7 +136,7 @@ class _MaintainTimersState extends State<MaintainTimers> {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 0, right: 18.0),
-              child: getMyIcon(timers[index]),
+              child: getMyIcon(timers[index], context),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
