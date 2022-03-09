@@ -83,6 +83,7 @@ myThemes(BuildContext context, String theme, Color themeColor) {
       return ThemeData.dark().copyWith(
         colorScheme: ColorScheme.fromSeed(
           seedColor: themeColor,
+          onSurface: Colors.white70,
         ),
         // textTheme: Typography().englishLike.copyWith(
         //       displayLarge: const TextStyle(fontFamily: 'Nunito'),
@@ -144,6 +145,7 @@ myThemes(BuildContext context, String theme, Color themeColor) {
       return ThemeData.light().copyWith(
         colorScheme: ColorScheme.fromSeed(
           seedColor: themeColor,
+          onSurface: Colors.grey.shade900,
         ),
         // textTheme: Typography().englishLike.copyWith(
         //       displayLarge: const TextStyle(fontFamily: 'Nunito'),

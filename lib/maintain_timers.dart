@@ -70,14 +70,13 @@ class _MaintainTimersState extends State<MaintainTimers> {
               padding: const EdgeInsets.symmetric(vertical: 16.0),
               child: Text("Create a timer",
                   style: theme.textTheme.headlineSmall?.apply(
-                      color: theme.colorScheme.onBackground.withOpacity(0.3))),
+                      color: theme.colorScheme.onSurface.withOpacity(0.7))),
             ),
           ]),
         ),
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.all(0.0),
       itemCount: timers.length,
       itemBuilder: (BuildContext context, int index) {
         return buildCard(timers, index);
@@ -130,50 +129,28 @@ class _MaintainTimersState extends State<MaintainTimers> {
           ),
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3.0),
-        child: Card(
-          elevation: 6.0,
-          color: timers[index].color,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          child: Container(
-            height: 100,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              color: timers[index].color,
+      child: Container(
+        height: 100,
+        decoration: getContainerDecoration(timers[index].color),
+        child: Row(
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 0, right: 18.0),
+              child: getMyIcon(timers[index], context),
             ),
-            child: Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(top: 0, right: 18.0),
-                  child: getMyIcon(timers[index]),
+                  padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                  child: Text(timers[index].title,
+                      style: Theme.of(context).textTheme.headlineSmall),
                 ),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
-                      child: Text(
-                        timers[index].title,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
-                            ?.copyWith(color: timers[index].foreColor),
-                      ),
-                      // style: TextStyle(color: timers[index].foreColor
-                    ),
-                    Text(
-                      "Time: " + printDuration(timers[index].duration),
-                      style: TextStyle(color: timers[index].foreColor),
-                    )
-                  ],
-                ),
-                // Text("3")
+                Text("Time: " + printDuration(timers[index].duration),
+                    style: Theme.of(context).textTheme.titleMedium)
               ],
             ),
-          ),
+          ],
         ),
       ),
     );

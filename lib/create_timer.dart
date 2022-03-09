@@ -136,142 +136,105 @@ class _CreateTimerState extends State<CreateTimer> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-        child: ListView(
-          children: [
-            KeyboardHider(
-              child: Card(
-                elevation: 6.0,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
-                child: Container(
-                  height: 100,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    color: _currentColor,
+      body: ListView(
+        children: [
+          KeyboardHider(
+            child: Container(
+              height: 100,
+              decoration: getContainerDecoration(_currentColor),
+              child: Row(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 0, right: 18.0),
+                    child: !kIsWeb &&
+                            defaultTargetPlatform == TargetPlatform.android
+                        ? FutureBuilder<void>(
+                            future: retrieveLostData(),
+                            builder: (BuildContext context,
+                                AsyncSnapshot<void> snapshot) {
+                              switch (snapshot.connectionState) {
+                                case ConnectionState.none:
+                                case ConnectionState.waiting:
+                                case ConnectionState.done:
+                                  return _previewImages();
+                                default:
+                                  if (snapshot.hasError) {
+                                    // 'Pick image error: ${snapshot.error}}',
+                                    return const Text("Error",
+                                        textAlign: TextAlign.center);
+                                  } else {
+                                    return const Text('Set icon here',
+                                        textAlign: TextAlign.center);
+                                  }
+                              }
+                            },
+                          )
+                        : _previewImages(),
                   ),
-                  child: Row(
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.only(top: 0, right: 18.0),
-                        child: !kIsWeb &&
-                                defaultTargetPlatform == TargetPlatform.android
-                            ? FutureBuilder<void>(
-                                future: retrieveLostData(),
-                                builder: (BuildContext context,
-                                    AsyncSnapshot<void> snapshot) {
-                                  switch (snapshot.connectionState) {
-                                    case ConnectionState.none:
-                                    case ConnectionState.waiting:
-                                    case ConnectionState.done:
-                                      return _previewImages();
-                                    default:
-                                      if (snapshot.hasError) {
-                                        // 'Pick image error: ${snapshot.error}}',
-                                        return const Text("Error",
-                                            textAlign: TextAlign.center);
-                                      } else {
-                                        return const Text('Set icon here',
-                                            textAlign: TextAlign.center);
-                                      }
-                                  }
-                                },
-                              )
-                            : _previewImages(),
-                      ),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding:
-                                const EdgeInsets.only(bottom: 8.0, top: 8.0),
-                            child: Text(
-                              _title,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .headlineSmall
-                                  ?.copyWith(
-                                      color: useWhiteForeground(_currentColor)
-                                          ? Colors.white
-                                          : Colors.black),
-                            ),
-                          ),
-                          Text(
-                            "Time: " + printDuration(_duration),
-                            style: TextStyle(
-                                color: useWhiteForeground(_currentColor)
-                                    ? Colors.white
-                                    : Colors.black),
-                          )
-                        ],
-                      ),
-                      // Text("3")
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 16,
-              ),
-              child: TextFormField(
-                textCapitalization: TextCapitalization.words,
-                controller: titleField,
-                decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    labelText: 'Title',
-                    icon: Icon(Icons.title)),
-                onChanged: (value) {
-                  setState(() {
-                    _title = value;
-                  });
-                },
-              ),
-            ),
-            KeyboardHider(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16.0),
-                child: SizedBox(
-                  width: MediaQuery.of(context).size.width,
-                  height: 250,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      KeyboardHider(
-                        child: DurationPicker(
-                          key: UniqueKey(),
-                          duration: _duration,
-                          height: 250,
-                          width: 250,
-                          baseUnit: BaseUnit.minute,
-                          onChange: (val) {
-                            setState(() => _duration = val);
-                          },
-                          snapToMins: 1.0,
+                        padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                        child: Text(
+                          _title,
+                          style: Theme.of(context).textTheme.headlineSmall,
                         ),
+                      ),
+                      Text(
+                        "Time: " + printDuration(_duration),
+                        style: Theme.of(context).textTheme.titleMedium,
                       )
                     ],
                   ),
-                ),
+                ],
               ),
             ),
-            KeyboardHider(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: BlockPicker(
-                  key: UniqueKey(),
-                  pickerColor: _currentColor,
-                  onColorChanged: changeColor,
-                  availableColors: colors,
-                  layoutBuilder: pickerLayoutBuilder,
-                ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18.0),
+            child: TextFormField(
+              textCapitalization: TextCapitalization.words,
+              controller: titleField,
+              decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  labelText: 'Title',
+                  icon: Icon(Icons.title)),
+              onChanged: (value) {
+                setState(() {
+                  _title = value;
+                });
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16.0),
+            child: DurationPicker(
+              key: UniqueKey(),
+              duration: _duration,
+              height: 250,
+              width: 250,
+              baseUnit: BaseUnit.minute,
+              onChange: (val) {
+                setState(() => _duration = val);
+              },
+              snapToMins: 1.0,
+            ),
+          ),
+          KeyboardHider(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: BlockPicker(
+                key: UniqueKey(),
+                pickerColor: _currentColor,
+                onColorChanged: changeColor,
+                availableColors: colors,
+                layoutBuilder: pickerLayoutBuilder,
               ),
-            )
-          ],
-        ),
+            ),
+          )
+        ],
       ),
     );
   }
@@ -304,16 +267,15 @@ class _CreateTimerState extends State<CreateTimer> {
     final Text? retrieveError = _getRetrieveErrorWidget();
     var myIcon = GestureDetector(
       onTap: (() => _pickImageDialog()),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12.0),
+      child: const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12.0),
         child: SizedBox(
           height: 100,
           width: 100,
-          child: Icon(Icons.image,
-              size: 50,
-              color: useWhiteForeground(_currentColor)
-                  ? Colors.white
-                  : Colors.black),
+          child: Icon(
+            Icons.image,
+            size: 50,
+          ),
         ),
       ),
     );
@@ -330,25 +292,19 @@ class _CreateTimerState extends State<CreateTimer> {
           SizedBox(
               width: 100,
               height: 100,
-              child: ClipRRect(
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(10.0),
-                  topLeft: Radius.circular(10.0),
-                ),
-                child: kIsWeb
-                    ? Image.network(
-                        (_imageFile!.path),
-                        width: 100,
-                        height: 100,
-                        fit: BoxFit.cover,
-                      )
-                    : Image.file(
-                        File(_imageFile!.path),
-                        width: 100,
-                        height: 100,
-                        fit: BoxFit.cover,
-                      ),
-              )),
+              child: kIsWeb
+                  ? Image.network(
+                      (_imageFile!.path),
+                      width: 100,
+                      height: 100,
+                      fit: BoxFit.cover,
+                    )
+                  : Image.file(
+                      File(_imageFile!.path),
+                      width: 100,
+                      height: 100,
+                      fit: BoxFit.cover,
+                    )),
           const SizedBox(
             width: 100,
             height: 100,
