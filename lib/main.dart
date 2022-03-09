@@ -93,7 +93,9 @@ class _MyHomePageState extends State<MyHomePage> {
     // TODO: Only run timer when we have running timers
     // defines a timer
     _everySecond = Timer.periodic(const Duration(seconds: 1), (Timer t) {
-      setState(() {});
+      setState(() {
+        pruneRunningTimers();
+      });
     });
   }
 
@@ -260,6 +262,25 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
+  pruneRunningTimers() {
+    if (runningTimers.isEmpty) return;
+
+    int index = 0;
+
+    do {
+      Duration balance = getTimerBalance(index);
+
+      if (balance.inSeconds >= 1) break;
+
+      if (balance.inSeconds <= 0) {
+        elapsedTimers.add(runningTimers[index]);
+        runningTimers.removeAt(index);
+        soundAlarm(elapsedTimers.length - 1);
+        index++;
+      }
+    } while (index <= runningTimers.length);
+  }
+
   buildRunningTimersList() {
     final theme = Theme.of(context);
     if (runningTimers.isNotEmpty) {
@@ -395,20 +416,7 @@ class _MyHomePageState extends State<MyHomePage> {
   getTimeBalance(int index) {
     final theme = Theme.of(context);
     String twoDigits(int n) => n.toString().padLeft(2, "0");
-
-    DateTime endTime =
-        runningTimers[index].startTime.add(runningTimers[index].duration);
-    Duration balance = endTime.difference(DateTime.now());
-
-    if (balance.inSeconds <= 0) {
-      //TODO : resolve bug... this is taking away the runningTimer which card is being built at the moment
-      setState(() {
-        elapsedTimers.add(runningTimers[index]);
-        runningTimers.removeAt(index);
-        soundAlarm(elapsedTimers.length - 1);
-        return;
-      });
-    }
+    Duration balance = getTimerBalance(index);
 
     if (balance.inMinutes < 1) {
       // SECONDS
@@ -600,5 +608,12 @@ class _MyHomePageState extends State<MyHomePage> {
     } else {
       return Container();
     }
+  }
+
+  Duration getTimerBalance(index) {
+    DateTime endTime =
+        runningTimers[index].startTime.add(runningTimers[index].duration);
+    Duration balance = endTime.difference(DateTime.now());
+    return balance;
   }
 }
