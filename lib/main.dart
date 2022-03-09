@@ -90,13 +90,19 @@ class _MyHomePageState extends State<MyHomePage> {
   void initState() {
     super.initState();
     getTimers();
-    // TODO: Only run timer when we have running timers
-    // defines a timer
+  }
+
+  // defines a timer
+  startTimer() {
     _everySecond = Timer.periodic(const Duration(seconds: 1), (Timer t) {
       setState(() {
         pruneRunningTimers();
       });
     });
+  }
+
+  stopTimer() {
+    _everySecond.cancel();
   }
 
   getTimers() async {
@@ -235,6 +241,8 @@ class _MyHomePageState extends State<MyHomePage> {
                   .toInt()));
         });
 
+        startTimer();
+
         Navigator.pop(context);
       },
       child: Container(
@@ -263,7 +271,10 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   pruneRunningTimers() {
-    if (runningTimers.isEmpty) return;
+    if (runningTimers.isEmpty) {
+      stopTimer();
+      return;
+    }
 
     int index = 0;
 
