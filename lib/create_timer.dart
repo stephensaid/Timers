@@ -175,11 +175,14 @@ class _CreateTimerState extends State<CreateTimer> {
                     mainAxisAlignment: MainAxisAlignment.start,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
-                        child: Text(
-                          _title,
-                          style: Theme.of(context).textTheme.headlineSmall,
+                      Flexible(
+                        flex: 2,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                          child: Text(
+                            _title,
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
                         ),
                       ),
                       Text(

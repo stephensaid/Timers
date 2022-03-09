@@ -1,4 +1,3 @@
-// TODO: Set Alarm setting
 // TODO: Choose alarm sound
 // TODO: Notifications if screen is off and alarm goes off
 

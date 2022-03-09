@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:date_format/date_format.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock/wakelock.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 import 'create_timer.dart';
 import 'drawer_menu.dart';
@@ -80,6 +80,13 @@ class MyHomePage extends StatefulWidget {
 
 class _MyHomePageState extends State<MyHomePage> {
   final scaffoldKey = GlobalKey<ScaffoldState>();
+
+  AudioCache cache = AudioCache();
+  AudioPlayer player = AudioPlayer();
+  static const String localPath = 'alarm.mp3';
+
+  bool autoStopAlarm = true;
+
   List<MyTimer> timers = [];
   List<RunningTimer> runningTimers = [];
   List<RunningTimer> elapsedTimers = [];
@@ -90,19 +97,11 @@ class _MyHomePageState extends State<MyHomePage> {
   void initState() {
     super.initState();
     getTimers();
-  }
-
-  // defines a timer
-  startTimer() {
     _everySecond = Timer.periodic(const Duration(seconds: 1), (Timer t) {
       setState(() {
         pruneRunningTimers();
       });
     });
-  }
-
-  stopTimer() {
-    _everySecond.cancel();
   }
 
   getTimers() async {
@@ -241,8 +240,6 @@ class _MyHomePageState extends State<MyHomePage> {
                   .toInt()));
         });
 
-        startTimer();
-
         Navigator.pop(context);
       },
       child: Container(
@@ -257,10 +254,16 @@ class _MyHomePageState extends State<MyHomePage> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
+                Flexible(
+                  flex: 2,
+                  child: Padding(
                     padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
-                    child: Text(timers[index].title,
-                        style: Theme.of(context).textTheme.headlineSmall)),
+                    child: Text(
+                      timers[index].title,
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                  ),
+                ),
                 Text("Time: " + printDuration(timers[index].duration))
               ],
             ),
@@ -271,10 +274,7 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   pruneRunningTimers() {
-    if (runningTimers.isEmpty) {
-      stopTimer();
-      return;
-    }
+    if (runningTimers.isEmpty) return;
 
     int index = 0;
 
@@ -286,7 +286,7 @@ class _MyHomePageState extends State<MyHomePage> {
       if (balance.inSeconds <= 0) {
         elapsedTimers.add(runningTimers[index]);
         runningTimers.removeAt(index);
-        soundAlarm(elapsedTimers.length - 1);
+        soundAlarm();
         index++;
       }
     } while (index <= runningTimers.length);
@@ -349,10 +349,20 @@ class _MyHomePageState extends State<MyHomePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
-                          child: textTitle(index),
-                        ),
+                        Flex(direction: Axis.vertical, children: [
+                          Flexible(
+                            flex: 2,
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                              child: Text(
+                                runningTimers[index].title,
+                                style:
+                                    Theme.of(context).textTheme.headlineMedium,
+                              ),
+                            ),
+                          ),
+                        ]),
                         Text(
                           "Time: " +
                               printDuration(runningTimers[index].duration),
@@ -393,9 +403,15 @@ class _MyHomePageState extends State<MyHomePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
-                    child: textTitle(index),
+                  Flexible(
+                    flex: 2,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                      child: Text(
+                        runningTimers[index].title,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                    ),
                   ),
                   Text(
                     "Time: " + printDuration(runningTimers[index].duration),
@@ -411,17 +427,6 @@ class _MyHomePageState extends State<MyHomePage> {
         ),
       ),
     );
-  }
-
-  textTitle(int index) {
-    // TODO: Wrap text depending on size
-    if (runningTimers[index].title.length > 8) {
-      return Text(runningTimers[index].title,
-          style: Theme.of(context).textTheme.titleMedium);
-    } else {
-      return Text(runningTimers[index].title,
-          style: Theme.of(context).textTheme.headlineSmall);
-    }
   }
 
   getTimeBalance(int index) {
@@ -491,14 +496,18 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 
-  soundAlarm(int index) {
-    FlutterRingtonePlayer.play(
-      android: AndroidSounds.notification,
-      ios: IosSounds.glass,
-      looping: false, // Android only - API >= 28
-      volume: 1.0, // Android only - API >= 28
-      asAlarm: true, // Android only - all APIs
-    );
+  soundAlarm() async {
+    if (player.state == PlayerState.PLAYING) {
+      return;
+    }
+
+    autoStopAlarm = AppPreferences.of(context).autoStopAlarm;
+
+    if (autoStopAlarm) {
+      player = await cache.play(localPath);
+    } else {
+      player = await cache.loop(localPath);
+    }
   }
 
   buildElapsedTimersList() {
@@ -532,6 +541,7 @@ class _MyHomePageState extends State<MyHomePage> {
   buildElapsedTimerCards(List<RunningTimer> elapsedTimers, int index) {
     return GestureDetector(
       onTap: () {
+        player.stop();
         setState(() {
           elapsedTimers.removeAt(index);
         });
@@ -549,10 +559,15 @@ class _MyHomePageState extends State<MyHomePage> {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
-                    child: Text(elapsedTimers[index].title,
-                        style: Theme.of(context).textTheme.headlineSmall),
+                  Flexible(
+                    flex: 2,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                      child: Text(
+                        elapsedTimers[index].title,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                    ),
                   ),
                   Text(
                     "Time: " + printDuration(elapsedTimers[index].duration),
@@ -604,6 +619,7 @@ class _MyHomePageState extends State<MyHomePage> {
                       child: const Text('CLEAR',
                           style: TextStyle(color: Colors.red)),
                       onPressed: () {
+                        player.stop();
                         setState(() {
                           elapsedTimers.clear();
                         });

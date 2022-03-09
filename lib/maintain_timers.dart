@@ -1,3 +1,5 @@
+// TODO: Allow user to sort timers manually
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -141,10 +143,15 @@ class _MaintainTimersState extends State<MaintainTimers> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
-                  child: Text(timers[index].title,
-                      style: Theme.of(context).textTheme.headlineSmall),
+                Flexible(
+                  flex: 2,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                    child: Text(
+                      timers[index].title,
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                  ),
                 ),
                 Text("Time: " + printDuration(timers[index].duration),
                     style: Theme.of(context).textTheme.titleMedium)
