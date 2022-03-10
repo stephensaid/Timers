@@ -53,6 +53,8 @@ class _CreateTimerState extends State<CreateTimer> {
   bool editing = false;
   int index = -1;
   TextEditingController titleField = TextEditingController(text: "");
+  Duration _minutes = const Duration(minutes: 0);
+  Duration _hours = const Duration(hours: 0);
 
   List<MyTimer> timers = [];
 
@@ -73,6 +75,8 @@ class _CreateTimerState extends State<CreateTimer> {
           editing = true;
           _title = timers[index].title;
           _duration = timers[index].duration;
+          _hours = Duration(hours: _duration.inHours);
+          _minutes = Duration(minutes: _duration.inMinutes.remainder(60));
           if (timers[index].image != '') {
             _imageFile = XFile(timers[index].image);
           }
@@ -172,7 +176,6 @@ class _CreateTimerState extends State<CreateTimer> {
                         : _previewImages(),
                   ),
                   Column(
-                    mainAxisAlignment: MainAxisAlignment.start,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Flexible(
@@ -211,18 +214,10 @@ class _CreateTimerState extends State<CreateTimer> {
               },
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16.0),
-            child: DurationPicker(
-              key: UniqueKey(),
-              duration: _duration,
-              height: 250,
-              width: 250,
-              baseUnit: BaseUnit.minute,
-              onChange: (val) {
-                setState(() => _duration = val);
-              },
-              snapToMins: 1.0,
+          KeyboardHider(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16.0),
+              child: getDurationPicker(),
             ),
           ),
           KeyboardHider(
@@ -423,6 +418,68 @@ class _CreateTimerState extends State<CreateTimer> {
         mainAxisSpacing: 5,
         children: [for (Color color in colors) child(color)],
       ),
+    );
+  }
+
+  getDurationPicker() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.0),
+            child: Text("Minutes"),
+          ),
+          Slider.adaptive(
+            min: 0,
+            max: 60,
+            value: _duration.inMinutes.remainder(60),
+            onChanged: (minutes) {
+              setState(() {
+                _minutes = Duration(minutes: minutes.toInt());
+                _duration = Duration(
+                  hours: _hours.inHours,
+                  minutes: _minutes.inMinutes,
+                );
+              });
+            },
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.0),
+            child: Text("Hours"),
+          ),
+          Slider.adaptive(
+            min: 0,
+            max: 12,
+            value: _duration.inHours.remainder(60),
+            onChanged: (hours) {
+              setState(() {
+                _hours = Duration(hours: hours.toInt());
+                _duration = Duration(
+                  hours: _hours.inHours,
+                  minutes: _minutes.inMinutes,
+                );
+              });
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  getDurationPicker2() {
+    return DurationPicker(
+      // key: Key(_duration.toString()),
+      duration: _duration,
+      height: 250,
+      width: 250,
+      baseUnit: BaseUnit.minute,
+      onChange: (val) {
+        setState(() => _duration = val);
+      },
+      snapToMins: 1.0,
     );
   }
 }

@@ -83,7 +83,8 @@ class _MyHomePageState extends State<MyHomePage> {
 
   AudioCache cache = AudioCache();
   AudioPlayer player = AudioPlayer();
-  static const String localPath = 'alarm.mp3';
+  static const String alarm = 'alarm.mp3';
+  static const String warning = 'warning.mp3';
 
   bool autoStopAlarm = true;
 
@@ -349,20 +350,24 @@ class _MyHomePageState extends State<MyHomePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Flex(direction: Axis.vertical, children: [
-                          Flexible(
-                            flex: 2,
-                            child: Padding(
-                              padding:
-                                  const EdgeInsets.only(bottom: 8.0, top: 8.0),
-                              child: Text(
-                                runningTimers[index].title,
-                                style:
-                                    Theme.of(context).textTheme.headlineMedium,
+                        Flex(
+                            direction: Axis.vertical,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                flex: 2,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(
+                                      bottom: 8.0, top: 8.0),
+                                  child: Text(
+                                    runningTimers[index].title,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineMedium,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                        ]),
+                            ]),
                         Text(
                           "Time: " +
                               printDuration(runningTimers[index].duration),
@@ -497,16 +502,17 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   soundAlarm() async {
-    if (player.state == PlayerState.PLAYING) {
-      return;
-    }
+    if (player.state == PlayerState.PLAYING) return;
 
     autoStopAlarm = AppPreferences.of(context).autoStopAlarm;
 
+    // if (!autoStopAlarm)
+
     if (autoStopAlarm) {
-      player = await cache.play(localPath);
+      player = await cache.play(alarm);
     } else {
-      player = await cache.loop(localPath);
+      cache.play(warning);
+      player = await cache.loop(alarm);
     }
   }
 

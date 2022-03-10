@@ -1,5 +1,3 @@
-// TODO: Allow user to sort timers manually
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -78,17 +76,33 @@ class _MaintainTimersState extends State<MaintainTimers> {
         ),
       );
     }
-    return ListView.builder(
-      itemCount: timers.length,
-      itemBuilder: (BuildContext context, int index) {
-        return buildCard(timers, index);
+    return ReorderableListView(
+      onReorder: (int oldIndex, int newIndex) {
+        setState(() {
+          if (oldIndex < newIndex) {
+            newIndex -= 1;
+          }
+          final MyTimer item = timers.removeAt(oldIndex);
+          timers.insert(newIndex, item);
+          setTimers();
+        });
       },
+      children: <Widget>[
+        for (int index = 0; index < timers.length; index++)
+          buildCard(timers, index),
+      ],
     );
+    //  ListView.builder(
+    //   itemCount: timers.length,
+    //   itemBuilder: (BuildContext context, int index) {
+    //     return buildCard(timers, index);
+    //   },
+    // );
   }
 
   buildCard(timers, index) {
     return Dismissible(
-      key: UniqueKey(),
+      key: Key("$index"),
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
           if (timers[index].image != "") {
@@ -140,23 +154,32 @@ class _MaintainTimersState extends State<MaintainTimers> {
               padding: const EdgeInsets.only(top: 0, right: 18.0),
               child: getMyIcon(timers[index], context),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Flexible(
-                  flex: 2,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
-                    child: Text(
-                      timers[index].title,
-                      style: Theme.of(context).textTheme.headlineMedium,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Flexible(
+                    flex: 2,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                      child: Text(
+                        timers[index].title,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
                     ),
                   ),
-                ),
-                Text("Time: " + printDuration(timers[index].duration),
-                    style: Theme.of(context).textTheme.titleMedium)
-              ],
+                  Text("Time: " + printDuration(timers[index].duration),
+                      style: Theme.of(context).textTheme.titleMedium)
+                ],
+              ),
             ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(8.0, 0, 16.0, 0),
+              child: Icon(
+                Icons.drag_handle,
+                size: 30,
+              ),
+            )
           ],
         ),
       ),
