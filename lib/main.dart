@@ -502,16 +502,17 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   soundAlarm() async {
-    if (player.state == PlayerState.PLAYING) return;
-
     autoStopAlarm = AppPreferences.of(context).autoStopAlarm;
 
-    // if (!autoStopAlarm)
+    if (!autoStopAlarm) cache.play(warning);
+
+    if (player.state == PlayerState.PLAYING) {
+      return;
+    }
 
     if (autoStopAlarm) {
       player = await cache.play(alarm);
     } else {
-      cache.play(warning);
       player = await cache.loop(alarm);
     }
   }
