@@ -11,12 +11,14 @@ class AppPreferences extends ChangeNotifier {
   static const themeColorPrefKey = 'themeColor';
   static const alwaysOnPrefKey = 'alwaysOn';
   static const autoStopAlarmPrefKey = 'autoStopAlarm';
+  static const showIntroPrefKey = 'showIntro';
 
   final SharedPreferences _prefs;
   late String _currentTheme;
   late Color _currentThemeColor;
   late bool _alwaysOn;
   late bool _autoStopAlarm;
+  late bool _showIntro;
 
   AppPreferences(this._prefs) {
     // load theme from preferences on initialization
@@ -29,6 +31,8 @@ class AppPreferences extends ChangeNotifier {
     _alwaysOn = _prefs.getBool(alwaysOnPrefKey) ?? false;
 
     _autoStopAlarm = _prefs.getBool(autoStopAlarmPrefKey) ?? true;
+
+    _showIntro = _prefs.getBool(showIntroPrefKey) ?? true;
   }
 
   /// get the current theme
@@ -41,6 +45,8 @@ class AppPreferences extends ChangeNotifier {
   bool get alwaysOn => _alwaysOn;
 
   bool get autoStopAlarm => _autoStopAlarm;
+
+  bool get showIntro => _showIntro;
 
   void setTheme(String theme) {
     _currentTheme = theme;
@@ -71,6 +77,11 @@ class AppPreferences extends ChangeNotifier {
   void setAutoStopAlarm(bool autoStopAlarm) {
     _autoStopAlarm = autoStopAlarm;
     _prefs.setBool(autoStopAlarmPrefKey, autoStopAlarm);
+  }
+
+  void setShowIntro(bool showIntro) {
+    _showIntro = showIntro;
+    _prefs.setBool(showIntroPrefKey, showIntro);
   }
 
   /// get the controller from any page of your app
