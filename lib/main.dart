@@ -8,6 +8,7 @@ import 'package:audioplayers/audioplayers.dart';
 
 import 'create_timer.dart';
 import 'drawer_menu.dart';
+import 'intro_screens.dart';
 import 'maintain_timers.dart';
 import 'models/timers.dart';
 import 'utils/app_preferences.dart';
@@ -38,6 +39,8 @@ class MyApp extends StatelessWidget {
     bool _alwaysOn = appPreferences.alwaysOn;
     Wakelock.toggle(enable: _alwaysOn);
 
+    bool showIntro = appPreferences.showIntro;
+
     // use AnimatedBuilder to listen to theme changes (listen to ChangeNotifier)
     // the app will be rebuilt when the theme changes
     return AnimatedBuilder(
@@ -50,7 +53,7 @@ class MyApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             title: 'Timers',
             theme: buildMyTheme(context),
-            home: MyHomePage(),
+            home: (showIntro) ? const MyIntroScreens() : MyHomePage(),
           ),
         );
       },
@@ -97,7 +100,9 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   void initState() {
     super.initState();
+
     getTimers();
+
     _everySecond = Timer.periodic(const Duration(seconds: 1), (Timer t) {
       setState(() {
         pruneRunningTimers();
@@ -118,52 +123,54 @@ class _MyHomePageState extends State<MyHomePage> {
     final theme = Theme.of(context);
 
     return Scaffold(
-        key: scaffoldKey,
-        appBar: AppBar(title: const Text("Timers")),
-        drawer: const Drawer(child: AppDrawerMenu()),
-        floatingActionButton: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            getClearElapsedTimersButton(),
-            if (elapsedTimers.isNotEmpty) const SizedBox(height: 20),
-            FloatingActionButton(
-              elevation: 10.0,
-              onPressed: () async {
-                await getTimers();
-                showModalBottomSheet<void>(
-                  context: context,
-                  builder: (BuildContext context) {
-                    return Column(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 12.0,
-                            horizontal: 12,
-                          ),
-                          child: Text("Select timer",
-                              style: theme.textTheme.headline6),
+      key: scaffoldKey,
+      appBar: AppBar(title: const Text("Timers")),
+      drawer: const Drawer(child: AppDrawerMenu()),
+      floatingActionButton: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          getClearElapsedTimersButton(),
+          if (elapsedTimers.isNotEmpty) const SizedBox(height: 20),
+          FloatingActionButton(
+            elevation: 10.0,
+            onPressed: () async {
+              await getTimers();
+              showModalBottomSheet<void>(
+                context: context,
+                builder: (BuildContext context) {
+                  return Column(
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 12.0,
+                          horizontal: 12,
                         ),
-                        Expanded(
-                          child: buildTimersList(),
-                        ),
-                      ],
-                    );
-                  },
-                );
-              },
-              child: const Icon(Icons.add),
-            )
-          ],
-        ),
-        body: CustomScrollView(
-          slivers: [
-            buildElapsedTimersList(),
-            buildRunningTimersList(),
-          ],
-        ));
+                        child: Text("Select timer",
+                            style: theme.textTheme.headline6),
+                      ),
+                      Expanded(
+                        child: buildTimersList(),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+            child: const Icon(Icons.add),
+          )
+        ],
+      ),
+      body: CustomScrollView(
+        slivers: [
+          buildElapsedTimersList(),
+          buildRunningTimersList(),
+        ],
+      ),
+      // getBody(),
+    );
   }
 
   buildTimersList() {
@@ -650,4 +657,17 @@ class _MyHomePageState extends State<MyHomePage> {
     Duration balance = endTime.difference(DateTime.now());
     return balance;
   }
+
+  // getBody() {
+  //   if (showIntro) {
+  //     return Container();
+  //   } else {
+  //     return CustomScrollView(
+  //       slivers: [
+  //         buildElapsedTimersList(),
+  //         buildRunningTimersList(),
+  //       ],
+  //     );
+  //   }
+  // }
 }

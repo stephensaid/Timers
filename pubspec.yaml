@@ -39,7 +39,8 @@ dependencies:
   wakelock: ^0.6.1+1
   image_picker: ^0.8.4+10
   flutter_colorpicker: ^1.0.3
-  duration_picker: ^1.1.0+1
+  # duration_picker: ^1.1.0+1
+  introduction_screen: ^3.0.0
   audioplayers: ^0.20.1
   date_format: ^2.0.5
 
@@ -69,6 +70,9 @@ flutter:
   assets:
     - assets/alarm.mp3
     - assets/warning.mp3
+    - assets/intro1.png
+    - assets/intro2.png
+
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see

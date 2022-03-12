@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:duration_picker/duration_picker.dart';
+// import 'package:duration_picker/duration_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
@@ -469,19 +469,19 @@ class _CreateTimerState extends State<CreateTimer> {
     );
   }
 
-  getDurationPicker2() {
-    return DurationPicker(
-      // key: Key(_duration.toString()),
-      duration: _duration,
-      height: 250,
-      width: 250,
-      baseUnit: BaseUnit.minute,
-      onChange: (val) {
-        setState(() => _duration = val);
-      },
-      snapToMins: 1.0,
-    );
-  }
+  // getDurationPicker2() {
+  //   return DurationPicker(
+  //     // key: Key(_duration.toString()),
+  //     duration: _duration,
+  //     height: 250,
+  //     width: 250,
+  //     baseUnit: BaseUnit.minute,
+  //     onChange: (val) {
+  //       setState(() => _duration = val);
+  //     },
+  //     snapToMins: 1.0,
+  //   );
+  // }
 }
 
 typedef OnPickImageCallback = void Function(
