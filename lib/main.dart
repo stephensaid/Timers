@@ -46,7 +46,7 @@ class MyApp extends StatelessWidget {
     bool showIntro = appPreferences.showIntro;
 
     //TODO: to remove this line
-    appPreferences.setShowIntro(true);
+    // appPreferences.setShowIntro(true);
 
     // use AnimatedBuilder to listen to theme changes (listen to ChangeNotifier)
     // the app will be rebuilt when the theme changes

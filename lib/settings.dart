@@ -1,7 +1,7 @@
 // TODO: Choose alarm sound
 // TODO: Notifications if screen is off and alarm goes off
 // TODO: Dismiss alarm by waving
-// TODO: Clear elapsed timers bby hand gesture
+// TODO: Clear elapsed timers by hand gesture
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
