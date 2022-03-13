@@ -219,7 +219,7 @@ class SettingsState extends State<SettingsPage> {
               if (!await launch(_url)) throw 'Could not launch $_url';
             },
             child: const Text(
-              "Computer vector created by macrovector - www.freepik.com",
+              "Vector images created by macrovector - www.freepik.com",
               style: (TextStyle(fontSize: 11.0)),
             ),
           ),
