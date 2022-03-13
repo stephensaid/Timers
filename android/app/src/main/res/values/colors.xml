@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="splash">#dddddd</color>
+    <color name="gradientstart">#cbcbcb</color>
+    <color name="gradientend">#f2f5f9</color>
+</resources>
