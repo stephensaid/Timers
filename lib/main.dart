@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:date_format/date_format.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock/wakelock.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -12,6 +13,7 @@ import 'intro_screens.dart';
 import 'maintain_timers.dart';
 import 'models/timers.dart';
 import 'utils/app_preferences.dart';
+import 'utils/extensions.dart';
 import 'utils/theme.dart';
 import 'utils/timer_card.dart';
 
@@ -23,6 +25,8 @@ void main() async {
 
   // create new app preferences controller, which will get the currently selected from shared preferences
   final appPreferences = AppPreferences(prefs);
+  SystemChrome.setPreferredOrientations(
+      [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
 
   runApp(MyApp(appPreferences: appPreferences));
 }
@@ -41,6 +45,9 @@ class MyApp extends StatelessWidget {
 
     bool showIntro = appPreferences.showIntro;
 
+    //TODO: to remove this line
+    appPreferences.setShowIntro(true);
+
     // use AnimatedBuilder to listen to theme changes (listen to ChangeNotifier)
     // the app will be rebuilt when the theme changes
     return AnimatedBuilder(
@@ -53,7 +60,7 @@ class MyApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             title: 'Timers',
             theme: buildMyTheme(context),
-            home: (showIntro) ? const MyIntroScreens() : MyHomePage(),
+            home: (showIntro) ? MyIntroScreens() : MyHomePage(),
           ),
         );
       },
@@ -180,7 +187,7 @@ class _MyHomePageState extends State<MyHomePage> {
       return ListView.builder(
         itemCount: timers.length,
         itemBuilder: (BuildContext context, int index) {
-          return buildTimerCard(timers, index);
+          return buildTimerCard(timers, index, containerStyle(context));
         },
       );
     } else {
@@ -222,7 +229,9 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 
-  buildTimerCard(timers, index) {
+  buildTimerCard(timers, index, containerStyle) {
+    Color color = getTextColor(containerStyle, context);
+
     return GestureDetector(
       onTap: () {
         RunningTimer rt = RunningTimer(
@@ -252,12 +261,12 @@ class _MyHomePageState extends State<MyHomePage> {
       },
       child: Container(
         height: 100,
-        decoration: getContainerDecoration(timers[index].color),
+        decoration: getContainerDecoration(context, timers[index].color),
         child: Row(
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 0, right: 18.0),
-              child: getMyIcon(timers[index], context),
+              child: getMyIcon(timers[index], color),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,11 +277,15 @@ class _MyHomePageState extends State<MyHomePage> {
                     padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
                     child: Text(
                       timers[index].title,
-                      style: Theme.of(context).textTheme.headlineMedium,
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineMedium!
+                          .apply(color: color),
                     ),
                   ),
                 ),
-                Text("Time: " + printDuration(timers[index].duration))
+                Text("Time: " + printDuration(timers[index].duration),
+                    style: (TextStyle(color: color)))
               ],
             ),
           ],
@@ -302,11 +315,13 @@ class _MyHomePageState extends State<MyHomePage> {
 
   buildRunningTimersList() {
     final theme = Theme.of(context);
+
     if (runningTimers.isNotEmpty) {
       return SliverList(
         delegate: SliverChildBuilderDelegate(
           (BuildContext context, int index) {
-            return buildRunningTimerCards(runningTimers, index);
+            return buildRunningTimerCards(
+                runningTimers, index, containerStyle(context));
           },
           childCount: runningTimers.length,
         ),
@@ -338,48 +353,56 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 
-  buildRunningTimerCards(List<RunningTimer> runningTimers, int index) {
-    // if (runningTimers.length - 1 < index) return;
+  buildRunningTimerCards(
+    List<RunningTimer> runningTimers,
+    int index,
+    containerStyle,
+  ) {
+    Color color = getTextColor(containerStyle, context);
+
     return GestureDetector(
       onDoubleTap: () {
         showDialog(
             context: context,
             builder: (BuildContext context) {
               return AlertDialog(
+                contentPadding: EdgeInsets.zero,
                 elevation: 24.0,
                 title: const Text("Delete timer"),
-                content: Container(
-                  height: 100,
-                  decoration:
-                      getContainerDecoration(runningTimers[index].color),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Flex(
-                            direction: Axis.vertical,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                flex: 2,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(
-                                      bottom: 8.0, top: 8.0),
-                                  child: Text(
-                                    runningTimers[index].title,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .headlineMedium,
+                content: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 18.0),
+                  child: Container(
+                    height: 100,
+                    decoration: getContainerDecoration(
+                        context, runningTimers[index].color),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Flex(
+                              direction: Axis.vertical,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  flex: 2,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(
+                                        bottom: 8.0, top: 8.0),
+                                    child: Text(runningTimers[index].title,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .headlineMedium!
+                                            .apply(color: color)),
                                   ),
                                 ),
-                              ),
-                            ]),
-                        Text(
-                          "Time: " +
-                              printDuration(runningTimers[index].duration),
-                        )
-                      ],
+                              ]),
+                          Text(
+                              "Time: " +
+                                  printDuration(runningTimers[index].duration),
+                              style: TextStyle(color: color))
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -404,12 +427,12 @@ class _MyHomePageState extends State<MyHomePage> {
       },
       child: Container(
         height: 100,
-        decoration: getContainerDecoration(runningTimers[index].color),
+        decoration: getContainerDecoration(context, runningTimers[index].color),
         child: Row(
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 0, right: 18.0),
-              child: getMyIcon(runningTimers[index], context),
+              child: getMyIcon(runningTimers[index], color),
             ),
             Expanded(
               child: Column(
@@ -421,19 +444,23 @@ class _MyHomePageState extends State<MyHomePage> {
                       padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
                       child: Text(
                         runningTimers[index].title,
-                        style: Theme.of(context).textTheme.headlineMedium,
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineMedium!
+                            .apply(color: color),
                       ),
                     ),
                   ),
                   Text(
                     "Time: " + printDuration(runningTimers[index].duration),
+                    style: TextStyle(color: color),
                   )
                 ],
               ),
             ),
             Padding(
               padding: const EdgeInsets.only(right: 20.0),
-              child: getTimeBalance(index),
+              child: getTimeBalance(index, color),
             ),
           ],
         ),
@@ -441,7 +468,7 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  getTimeBalance(int index) {
+  getTimeBalance(int index, Color color) {
     final theme = Theme.of(context);
     String twoDigits(int n) => n.toString().padLeft(2, "0");
     Duration balance = getTimerBalance(index);
@@ -451,13 +478,11 @@ class _MyHomePageState extends State<MyHomePage> {
       return RichText(
         text: TextSpan(
             text: balance.inSeconds.toString(),
-            style: theme.textTheme.displaySmall
-                ?.apply(color: theme.colorScheme.onSurface),
+            style: theme.textTheme.displaySmall?.apply(color: color),
             children: [
               TextSpan(
                   text: "s",
-                  style: theme.textTheme.headlineSmall
-                      ?.apply(color: theme.colorScheme.onSurface))
+                  style: theme.textTheme.headlineSmall?.apply(color: color))
             ]),
       );
     } else if (balance.inHours < 1) {
@@ -465,18 +490,15 @@ class _MyHomePageState extends State<MyHomePage> {
       return RichText(
         text: TextSpan(
             text: balance.inMinutes.toString(),
-            style: theme.textTheme.displaySmall
-                ?.apply(color: theme.colorScheme.onSurface),
+            style: theme.textTheme.displaySmall?.apply(color: color),
             children: [
               TextSpan(
                 text: "m ",
-                style: theme.textTheme.bodyLarge
-                    ?.apply(color: theme.colorScheme.onSurface),
+                style: theme.textTheme.bodyLarge?.apply(color: color),
               ),
               TextSpan(
                   text: (balance.inSeconds.remainder(60)).toString(),
-                  style: theme.textTheme.headlineSmall
-                      ?.apply(color: theme.colorScheme.onSurface)),
+                  style: theme.textTheme.headlineSmall?.apply(color: color)),
             ]),
       );
     } else {
@@ -484,25 +506,20 @@ class _MyHomePageState extends State<MyHomePage> {
       return RichText(
         text: TextSpan(
             text: balance.inHours.toString(),
-            style: theme.textTheme.headlineSmall
-                ?.apply(color: theme.colorScheme.onSurface),
+            style: theme.textTheme.headlineSmall?.apply(color: color),
             children: [
               TextSpan(
                   text: ":",
-                  style: theme.textTheme.bodyLarge
-                      ?.apply(color: theme.colorScheme.onSurface)),
+                  style: theme.textTheme.bodyLarge?.apply(color: color)),
               TextSpan(
                   text: (twoDigits(balance.inMinutes.remainder(60))).toString(),
-                  style: theme.textTheme.headlineSmall
-                      ?.apply(color: theme.colorScheme.onSurface)),
+                  style: theme.textTheme.headlineSmall?.apply(color: color)),
               TextSpan(
                   text: "m ",
-                  style: theme.textTheme.bodyLarge
-                      ?.apply(color: theme.colorScheme.onSurface)),
+                  style: theme.textTheme.bodyLarge?.apply(color: color)),
               TextSpan(
                   text: (balance.inSeconds.remainder(60)).toString(),
-                  style: theme.textTheme.headlineSmall
-                      ?.apply(color: theme.colorScheme.onSurface)),
+                  style: theme.textTheme.headlineSmall?.apply(color: color)),
             ]),
       );
     }
@@ -540,7 +557,8 @@ class _MyHomePageState extends State<MyHomePage> {
       return SliverList(
         delegate: SliverChildBuilderDelegate(
           (BuildContext context, int index) {
-            return buildElapsedTimerCards(elapsedTimers, index);
+            return buildElapsedTimerCards(
+                elapsedTimers, index, containerStyle(context));
           },
           childCount: elapsedTimers.length,
         ),
@@ -552,7 +570,10 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 
-  buildElapsedTimerCards(List<RunningTimer> elapsedTimers, int index) {
+  buildElapsedTimerCards(
+      List<RunningTimer> elapsedTimers, int index, containerStyle) {
+    Color color = getTextColor(containerStyle, context);
+
     return GestureDetector(
       onTap: () {
         player.stop();
@@ -562,47 +583,53 @@ class _MyHomePageState extends State<MyHomePage> {
       },
       child: Container(
         height: 100,
-        decoration: getContainerDecoration(elapsedTimers[index].color),
+        decoration: getContainerDecoration(context, elapsedTimers[index].color),
         child: Row(
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 0, right: 18.0),
-              child: getMyIcon(elapsedTimers[index], context),
+              child: getMyIcon(elapsedTimers[index], color),
             ),
             Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  Flexible(
-                    flex: 2,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
-                      child: Text(
-                        elapsedTimers[index].title,
-                        style: Theme.of(context).textTheme.headlineMedium,
+                child: Padding(
+              padding: const EdgeInsets.only(bottom: 8.0),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Flexible(
+                      flex: 2,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 6.0, top: 6.0),
+                        child: Text(
+                          elapsedTimers[index].title,
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineMedium!
+                              .apply(color: color),
+                        ),
                       ),
                     ),
-                  ),
-                  Text(
-                    "Time: " + printDuration(elapsedTimers[index].duration),
-                  ),
-                  Padding(
-                      padding: const EdgeInsets.only(top: 8.0),
-                      child: Text(
-                          "Ended: ${formatDate(elapsedTimers[index].startTime.add(elapsedTimers[index].duration), [
-                            HH,
-                            ':',
-                            nn
-                          ])}"))
-                ])),
+                    Text(
+                      "Time: " + printDuration(elapsedTimers[index].duration),
+                      style: TextStyle(color: color),
+                    ),
+                    Padding(
+                        padding: const EdgeInsets.only(top: 4.0),
+                        child: Text(
+                            "Ended: ${formatDate(elapsedTimers[index].startTime.add(elapsedTimers[index].duration), [
+                                  HH,
+                                  ':',
+                                  nn
+                                ])}",
+                            style: TextStyle(color: color)))
+                  ]),
+            )),
             Padding(
               padding: const EdgeInsets.only(right: 18.0),
               child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.alarm_on_outlined,
-                        size: 50,
-                        color: Theme.of(context).colorScheme.onSurface),
+                    Icon(Icons.alarm_on_outlined, size: 50, color: color),
                   ]),
             )
           ],
@@ -657,17 +684,4 @@ class _MyHomePageState extends State<MyHomePage> {
     Duration balance = endTime.difference(DateTime.now());
     return balance;
   }
-
-  // getBody() {
-  //   if (showIntro) {
-  //     return Container();
-  //   } else {
-  //     return CustomScrollView(
-  //       slivers: [
-  //         buildElapsedTimersList(),
-  //         buildRunningTimersList(),
-  //       ],
-  //     );
-  //   }
-  // }
 }

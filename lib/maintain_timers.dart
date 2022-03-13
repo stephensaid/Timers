@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:timers/utils/timer_card.dart';
 import 'create_timer.dart';
 import 'models/timers.dart';
+import 'utils/extensions.dart';
 
 class MaintainTimers extends StatefulWidget {
   MaintainTimers({Key? key}) : super(key: key);
@@ -89,18 +90,14 @@ class _MaintainTimersState extends State<MaintainTimers> {
       },
       children: <Widget>[
         for (int index = 0; index < timers.length; index++)
-          buildCard(timers, index),
+          buildCard(timers, index, containerStyle(context)),
       ],
     );
-    //  ListView.builder(
-    //   itemCount: timers.length,
-    //   itemBuilder: (BuildContext context, int index) {
-    //     return buildCard(timers, index);
-    //   },
-    // );
   }
 
-  buildCard(timers, index) {
+  buildCard(timers, index, containerStyle) {
+    Color color = getTextColor(containerStyle, context);
+
     return Dismissible(
       key: Key("$index"),
       confirmDismiss: (direction) async {
@@ -124,35 +121,53 @@ class _MaintainTimersState extends State<MaintainTimers> {
       background: Container(
         alignment: Alignment.centerLeft,
         color: Colors.red,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20.0),
-          child: Icon(
-            Icons.delete,
-            size: 30,
-            color: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: const [
+              Icon(
+                Icons.delete,
+                size: 30,
+                color: Colors.white,
+              ),
+              Padding(
+                padding: EdgeInsets.only(top: 8.0),
+                child: Text("Delete"),
+              ),
+            ],
           ),
         ),
       ),
       secondaryBackground: Container(
         alignment: Alignment.centerRight,
         color: Colors.blue,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20.0),
-          child: Icon(
-            Icons.edit,
-            size: 30,
-            color: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: const [
+              Icon(
+                Icons.edit,
+                size: 30,
+                color: Colors.white,
+              ),
+              Padding(
+                padding: EdgeInsets.only(top: 8.0),
+                child: Text("Edit"),
+              ),
+            ],
           ),
         ),
       ),
       child: Container(
         height: 100,
-        decoration: getContainerDecoration(timers[index].color),
+        decoration: getContainerDecoration(context, timers[index].color),
         child: Row(
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 0, right: 18.0),
-              child: getMyIcon(timers[index], context),
+              child: getMyIcon(timers[index], color),
             ),
             Expanded(
               child: Column(
@@ -164,20 +179,24 @@ class _MaintainTimersState extends State<MaintainTimers> {
                       padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
                       child: Text(
                         timers[index].title,
-                        style: Theme.of(context).textTheme.headlineMedium,
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineMedium!
+                            .apply(color: color),
                       ),
                     ),
                   ),
                   Text("Time: " + printDuration(timers[index].duration),
-                      style: Theme.of(context).textTheme.titleMedium)
+                      style: TextStyle(color: color))
                 ],
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(8.0, 0, 16.0, 0),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8.0, 0, 16.0, 0),
               child: Icon(
                 Icons.drag_handle,
                 size: 30,
+                color: color,
               ),
             )
           ],

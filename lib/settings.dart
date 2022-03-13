@@ -1,7 +1,11 @@
 // TODO: Choose alarm sound
 // TODO: Notifications if screen is off and alarm goes off
+// TODO: Dismiss alarm by waving
+// TODO: Clear elapsed timers bby hand gesture
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'utils/app_preferences.dart';
 import 'utils/theme.dart';
@@ -10,19 +14,43 @@ class SettingsPage extends StatefulWidget {
   const SettingsPage({Key? key}) : super(key: key);
 
   @override
-  State<SettingsPage> createState() => SSettingsState();
+  State<SettingsPage> createState() => SettingsState();
 }
 
-class SSettingsState extends State<SettingsPage> {
+class SettingsState extends State<SettingsPage> {
   late Color _currentThemeColor;
   late bool _alwaysOn = false;
   late bool _autoStopAlarm = true;
+  late int _containerStyle = 1;
+
+  PackageInfo _packageInfo = PackageInfo(
+    appName: 'Unknown',
+    packageName: 'Unknown',
+    version: 'Unknown',
+    buildNumber: 'Unknown',
+    buildSignature: 'Unknown',
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _initPackageInfo();
+  }
+
+  Future<void> _initPackageInfo() async {
+    final info = await PackageInfo.fromPlatform();
+    setState(() {
+      _packageInfo = info;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    _currentThemeColor = AppPreferences.of(context).currentThemeColor;
-    _alwaysOn = AppPreferences.of(context).alwaysOn;
-    _autoStopAlarm = AppPreferences.of(context).autoStopAlarm;
+    final appPreferences = AppPreferences.of(context);
+    _currentThemeColor = appPreferences.currentThemeColor;
+    _alwaysOn = appPreferences.alwaysOn;
+    _autoStopAlarm = appPreferences.autoStopAlarm;
+    _containerStyle = appPreferences.containerStyle;
 
     return Scaffold(
       appBar: AppBar(title: const Text("Settings")),
@@ -31,9 +59,11 @@ class SSettingsState extends State<SettingsPage> {
   }
 
   buildSettings() {
+    final theme = Theme.of(context);
+
     return Padding(
       padding: const EdgeInsets.only(top: 16.0),
-      child: ListView(
+      child: Column(
         children: [
           GestureDetector(
             key: UniqueKey(),
@@ -103,7 +133,105 @@ class SSettingsState extends State<SettingsPage> {
               ],
             ),
           ),
-          
+          const Divider(),
+          Padding(
+            padding:
+                const EdgeInsets.symmetric(vertical: 24.0, horizontal: 24.0),
+            child: GestureDetector(
+              onTap: () {
+                showModalBottomSheet(
+                    isScrollControlled: false,
+                    context: context,
+                    builder: (BuildContext context) {
+                      return Column(
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(18.0),
+                            child: Text("Select timer style",
+                                style: theme.textTheme.headline6),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 24.0),
+                            child: GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  AppPreferences.of(context)
+                                      .setContainerStyle(1);
+                                });
+                                Navigator.of(context).pop();
+                              },
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(
+                                        vertical: 18.0, horizontal: 18),
+                                    child: Text("Style 1"),
+                                  ),
+                                  Image.asset('assets/style1.png'),
+                                ],
+                              ),
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                AppPreferences.of(context).setContainerStyle(2);
+                              });
+                              Navigator.of(context).pop();
+                            },
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(
+                                      vertical: 18.0, horizontal: 18),
+                                  child: Text("Style 2"),
+                                ),
+                                Image.asset('assets/style2.png'),
+                              ],
+                            ),
+                          ),
+                        ],
+                      );
+                    });
+              },
+              child: Row(
+                children: [
+                  const Expanded(child: Text("Timer style")),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                    child: Text("Style ${_containerStyle.toString()}"),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Divider(),
+          const Spacer(),
+          TextButton(
+            onPressed: () async {
+              String _url = "https://www.freepik.com/vectors/computer";
+              if (!await launch(_url)) throw 'Could not launch $_url';
+            },
+            child: const Text(
+              "Computer vector created by macrovector - www.freepik.com",
+              style: (TextStyle(fontSize: 11.0)),
+            ),
+          ),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 18.0, top: 8.0),
+              child: Text(
+                "IdeaSoft - version: ${_packageInfo.version.toString()}",
+                style: (const TextStyle(fontSize: 12.0)),
+              ),
+            ),
+          ),
         ],
       ),
     );

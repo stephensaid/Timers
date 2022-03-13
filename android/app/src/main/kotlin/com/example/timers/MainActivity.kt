@@ -1,4 +1,4 @@
-package com.example.timers
+package com.ideasoft.timers
 
 import io.flutter.embedding.android.FlutterActivity
 

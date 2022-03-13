@@ -118,6 +118,8 @@ class _CreateTimerState extends State<CreateTimer> {
 
   @override
   Widget build(BuildContext context) {
+    Color color = getTextColor(containerStyle(context), context);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('New timer'),
@@ -134,7 +136,7 @@ class _CreateTimerState extends State<CreateTimer> {
                 style: Theme.of(context)
                     .textTheme
                     .button!
-                    .copyWith(color: Colors.white),
+                    .copyWith(color: Theme.of(context).colorScheme.onPrimary),
               ),
             ),
           ),
@@ -145,7 +147,7 @@ class _CreateTimerState extends State<CreateTimer> {
           KeyboardHider(
             child: Container(
               height: 100,
-              decoration: getContainerDecoration(_currentColor),
+              decoration: getContainerDecoration(context, _currentColor),
               child: Row(
                 children: [
                   Padding(
@@ -184,13 +186,16 @@ class _CreateTimerState extends State<CreateTimer> {
                           padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
                           child: Text(
                             _title,
-                            style: Theme.of(context).textTheme.headlineMedium,
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineMedium!
+                                .apply(color: color),
                           ),
                         ),
                       ),
                       Text(
                         "Time: " + printDuration(_duration),
-                        style: Theme.of(context).textTheme.titleMedium,
+                        style: TextStyle(color: color),
                       )
                     ],
                   ),
@@ -263,6 +268,7 @@ class _CreateTimerState extends State<CreateTimer> {
 
   Widget _previewImages() {
     final Text? retrieveError = _getRetrieveErrorWidget();
+
     var myIcon = GestureDetector(
       onTap: (() => _pickImageDialog()),
       child: const Padding(

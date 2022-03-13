@@ -25,8 +25,6 @@ List<Color> colors = [
   Colors.blueGrey,
 ];
 
-final defaultPrimaryColor = colors[18];
-
 class ChangeThemeButtonWidget extends StatelessWidget {
   const ChangeThemeButtonWidget({Key? key}) : super(key: key);
 

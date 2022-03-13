@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:timers/utils/app_preferences.dart';
 
 String printDuration(Duration duration) {
   String twoDigits(int n) => n.toString().padLeft(2, "0");
@@ -12,7 +13,7 @@ String printDuration(Duration duration) {
   return "${duration.inHours}h ${twoDigits(duration.inMinutes.remainder(60))}";
 }
 
-getMyIcon(timer, context) {
+getMyIcon(timer, Color color) {
   if (timer.image == "") {
     return SizedBox(
       height: 100,
@@ -20,7 +21,7 @@ getMyIcon(timer, context) {
       child: Icon(
         Icons.image,
         size: 50,
-        color: Theme.of(context).colorScheme.onSurface,
+        color: color,
       ),
     );
   } else {
@@ -44,14 +45,38 @@ getMyIcon(timer, context) {
   }
 }
 
-getContainerDecoration(Color color) {
-  // TODO: return two styles of cards
-  // 1. coloured container - we could also select a shade
-  // return BoxDecoration(color: color);
+getContainerDecoration(context, Color color) {
+  int style = AppPreferences.of(context).containerStyle;
 
-  // 2. underlined container
-  return BoxDecoration(
-      border: Border(
-    bottom: BorderSide(width: 8.0, color: color),
-  ));
+  switch (style) {
+    case 2:
+      // Style 2. coloured container
+      return BoxDecoration(color: lighten(color, 0.17));
+    default:
+      // Style 1. underlined container
+      return BoxDecoration(
+          border: Border(
+        bottom: BorderSide(width: 8.0, color: color),
+      ));
+  }
+}
+
+// ranges from 0.0 to 1.0
+
+Color darken(Color color, [double amount = .1]) {
+  assert(amount >= 0 && amount <= 1);
+
+  final hsl = HSLColor.fromColor(color);
+  final hslDark = hsl.withLightness((hsl.lightness - amount).clamp(0.0, 1.0));
+
+  return hslDark.toColor();
+}
+
+Color lighten(Color color, [double amount = .1]) {
+  assert(amount >= 0 && amount <= 1);
+
+  final hsl = HSLColor.fromColor(color);
+  final hslLight = hsl.withLightness((hsl.lightness + amount).clamp(0.0, 1.0));
+
+  return hslLight.toColor();
 }

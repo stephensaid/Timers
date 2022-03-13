@@ -1,4 +1,6 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
+
+import 'app_preferences.dart';
 
 /// A widget that upon tap attempts to hide the keyboard.
 class KeyboardHider extends StatelessWidget {
@@ -33,4 +35,16 @@ extension ColorExtension on String {
   }
 }
 
+containerStyle(context) => AppPreferences.of(context).containerStyle;
 
+getTextColor(containerStyle, context) {
+  Color color;
+  switch (containerStyle) {
+    case 2:
+      color = Colors.black;
+      break;
+    default:
+      color = Theme.of(context).colorScheme.onSurface;
+  }
+  return color;
+}
