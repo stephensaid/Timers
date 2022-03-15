@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timers/ad_state.dart';
 import 'package:wakelock/wakelock.dart';
 import 'package:audioplayers/audioplayers.dart';
 
@@ -20,6 +23,9 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // https://stackoverflow.com/questions/53105320/how-to-load-theme-at-beginning-in-fluttter
   // load the shared preferences from disk before the app is started
+  final initFuture = MobileAds.instance.initialize();
+  final adState = AdState(initFuture);
+
   final prefs = await SharedPreferences.getInstance();
 
   // create new app preferences controller, which will get the currently selected from shared preferences
@@ -27,7 +33,12 @@ void main() async {
   SystemChrome.setPreferredOrientations(
       [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
 
-  runApp(MyApp(appPreferences: appPreferences));
+  runApp(
+    Provider.value(
+      value: adState,
+      builder: (context, child) => MyApp(appPreferences: appPreferences),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -89,11 +100,13 @@ class MyHomePage extends StatefulWidget {
 
 class _MyHomePageState extends State<MyHomePage> {
   final scaffoldKey = GlobalKey<ScaffoldState>();
+  late BannerAd _banner1;
+  late BannerAd _banner2;
 
   AudioCache cache = AudioCache();
   AudioPlayer player = AudioPlayer();
-  static const String alarm = 'alarm.mp3';
-  static const String warning = 'warning.mp3';
+  static const String _alarm = 'alarm.mp3';
+  static const String _warning = 'warning.mp3';
 
   bool autoStopAlarm = true;
 
@@ -102,6 +115,32 @@ class _MyHomePageState extends State<MyHomePage> {
   List<RunningTimer> elapsedTimers = [];
   // ignore: unused_field
   late Timer _everySecond;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final adState = Provider.of<AdState>(context);
+
+    adState.initialization.then((status) {
+      setState(() {
+        
+        _banner1 = BannerAd(
+            size: AdSize.banner,
+            adUnitId: adState.bannerAdUnitId,
+            listener: adState.adListener,
+            request: const AdRequest())
+          ..load();
+
+        _banner2 = BannerAd(
+            size: AdSize.banner,
+            adUnitId: adState.bannerAdUnitId,
+            listener: adState.adListener,
+            request: const AdRequest())
+          ..load();
+      });
+    });
+  }
 
   @override
   void initState() {
@@ -169,10 +208,13 @@ class _MyHomePageState extends State<MyHomePage> {
           )
         ],
       ),
+
       body: CustomScrollView(
         slivers: [
           buildElapsedTimersList(),
+          buildAdBanner1(),
           buildRunningTimersList(),
+          buildAdBanner2()
         ],
       ),
       // getBody(),
@@ -325,7 +367,7 @@ class _MyHomePageState extends State<MyHomePage> {
           childCount: runningTimers.length,
         ),
       );
-    } else {
+    } else if (elapsedTimers.isEmpty) {
       return SliverFillRemaining(
         child: Center(
           child: Padding(
@@ -349,6 +391,8 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
         ),
       );
+    } else {
+      return SliverToBoxAdapter(child: Container());
     }
   }
 
@@ -527,16 +571,16 @@ class _MyHomePageState extends State<MyHomePage> {
   soundAlarm() async {
     autoStopAlarm = AppPreferences.of(context).autoStopAlarm;
 
-    if (!autoStopAlarm) cache.play(warning);
+    if (!autoStopAlarm) cache.play(_warning);
 
     if (player.state == PlayerState.PLAYING) {
       return;
     }
 
     if (autoStopAlarm) {
-      player = await cache.play(alarm);
+      player = await cache.play(_alarm);
     } else {
-      player = await cache.loop(alarm);
+      player = await cache.loop(_alarm);
     }
   }
 
@@ -679,5 +723,29 @@ class _MyHomePageState extends State<MyHomePage> {
     Duration balance = endTime.difference(DateTime.now());
     return balance;
   }
-}
 
+  buildAdBanner1() {
+    if (elapsedTimers.isNotEmpty) {
+      return SliverToBoxAdapter(
+          child: SizedBox(
+        height: 50,
+        child: AdWidget(ad: _banner1),
+      ));
+    } else {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
+  }
+
+  buildAdBanner2() {
+    if ((elapsedTimers.isEmpty && runningTimers.isNotEmpty) ||
+        (elapsedTimers.isNotEmpty && runningTimers.length > 4)) {
+      return SliverToBoxAdapter(
+          child: SizedBox(
+        height: 50,
+        child: AdWidget(ad: _banner2),
+      ));
+    } else {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
+  }
+}
