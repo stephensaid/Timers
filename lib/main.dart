@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:date_format/date_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -616,11 +615,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     Padding(
                         padding: const EdgeInsets.only(top: 4.0),
                         child: Text(
-                            "Ended: ${formatDate(elapsedTimers[index].startTime.add(elapsedTimers[index].duration), [
-                                  HH,
-                                  ':',
-                                  nn
-                                ])}",
+                            "Ended: ${simplyFormat(elapsedTimers[index].startTime.add(elapsedTimers[index].duration))}",
                             style: TextStyle(color: color)))
                   ]),
             )),
@@ -685,3 +680,4 @@ class _MyHomePageState extends State<MyHomePage> {
     return balance;
   }
 }
+

@@ -48,3 +48,13 @@ getTextColor(containerStyle, context) {
   }
   return color;
 }
+
+// https://www.kindacode.com/article/ways-to-format-datetime-in-flutter/
+simplyFormat(DateTime time) {
+  String hour = time.hour.toString();
+
+  // Add "0" on the left if minute is from 1 to 9
+  String minute = time.minute.toString().padLeft(2, '0');
+
+  return "$hour:$minute";
+}
