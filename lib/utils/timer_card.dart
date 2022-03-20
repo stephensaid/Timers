@@ -21,9 +21,11 @@ getMyIcon(timer, Color color) {
   );
 }
 
-getContainerDecoration(context, Color color) {
+getContainerDecoration(Color color) {
   return BoxDecoration(
-      border: Border(
-    bottom: BorderSide(width: 8.0, color: color),
-  ));
+    color: color,
+    // border: Border(
+    //   bottom: BorderSide(width: 8.0, color: color),
+    // ),
+  );
 }

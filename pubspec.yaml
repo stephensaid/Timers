@@ -43,6 +43,7 @@ dependencies:
   audioplayers: ^0.20.1
   url_launcher: ^6.0.20
   package_info_plus: ^1.4.0
+  numberpicker: ^2.1.1
   # google_mobile_ads: ^1.1.0
 
 dev_dependencies:
@@ -83,6 +84,7 @@ flutter:
     - assets/intro4.png
     - assets/style1.png
     - assets/style2.png
+    - assets/icon/icon.png
 
   #   - images/a_dot_ham.jpeg
 

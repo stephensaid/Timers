@@ -21,7 +21,6 @@ class SettingsState extends State<SettingsPage> {
   late Color _currentThemeColor;
   late bool _alwaysOn = false;
   late bool _autoStopAlarm = true;
-  late int _containerStyle = 1;
 
   PackageInfo _packageInfo = PackageInfo(
     appName: 'Unknown',

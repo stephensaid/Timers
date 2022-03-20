@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
-import 'package:timers/utils/extensions.dart';
+import 'package:numberpicker/numberpicker.dart';
 import 'package:timers/utils/timer_card.dart';
 
 import 'models/timers.dart';
@@ -41,12 +41,14 @@ class _CreateTimerState extends State<CreateTimer> {
   String _title = '';
   Duration _duration = const Duration(seconds: 60);
   Color _currentColor = colors[13];
+  Color _foreColor =
+      useWhiteForeground(colors[13]) ? Colors.white : Colors.black;
   bool editing = false;
   int index = -1;
   TextEditingController titleField = TextEditingController(text: "");
-  Duration _seconds = const Duration(seconds: 0);
-  Duration _minutes = const Duration(minutes: 0);
-  Duration _hours = const Duration(hours: 0);
+  int _seconds = 0;
+  int _minutes = 0;
+  int _hours = 0;
 
   List<MyTimer> timers = [];
 
@@ -67,9 +69,9 @@ class _CreateTimerState extends State<CreateTimer> {
           editing = true;
           _title = timers[index].title;
           _duration = timers[index].duration;
-          _seconds = Duration(seconds: _duration.inSeconds.remainder(60));
-          _minutes = Duration(minutes: _duration.inMinutes.remainder(60));
-          _hours = Duration(hours: _duration.inHours);
+          _seconds = _duration.inSeconds.remainder(60);
+          _minutes = _duration.inMinutes.remainder(60);
+          _hours = _duration.inHours;
           _currentColor = timers[index].color;
           titleField = TextEditingController(text: _title);
         }
@@ -78,9 +80,7 @@ class _CreateTimerState extends State<CreateTimer> {
   }
 
   Future<void> setTimers() async {
-    Color _foreColor =
-        useWhiteForeground(_currentColor) ? Colors.white : Colors.black;
-
+    _duration = Duration(hours: _hours, minutes: _minutes, seconds: _seconds);
     if (editing) {
       timers[index].title = _title;
       timers[index].duration = _duration;
@@ -97,105 +97,173 @@ class _CreateTimerState extends State<CreateTimer> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final _textStyle = theme.textTheme.headlineMedium
+        ?.apply(color: _foreColor.withOpacity(0.4));
+    final _selectedTextStyle =
+        theme.textTheme.headlineLarge?.apply(color: _foreColor);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('New timer'),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await setTimers();
-              Navigator.of(context).pop(context);
-            },
-            child: Padding(
-              padding: const EdgeInsets.only(right: 12.0),
-              child: Text(
-                'SAVE',
-                style: Theme.of(context)
-                    .textTheme
-                    .button!
-                    .copyWith(color: Theme.of(context).colorScheme.onPrimary),
-              ),
-            ),
-          ),
-        ],
+        title: (editing) ? const Text('Edit preset') : const Text('New preset'),
       ),
       body: ListView(
         children: [
-          KeyboardHider(
-            child: Container(
-              height: 100,
-              decoration: getContainerDecoration(context, _currentColor),
-              child: Row(
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Flexible(
-                        flex: 2,
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
-                          child: Text(
-                            _title,
-                            style: Theme.of(context)
-                                .textTheme
-                                .headlineMedium!
-                                .apply(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 16, horizontal: 18.0),
+                    child: TextFormField(
+                      textCapitalization: TextCapitalization.words,
+                      controller: titleField,
+                      decoration: InputDecoration(
+                        border: InputBorder.none,
+                        filled: true,
+                        labelText: 'Title',
+                        prefixIcon: const Icon(Icons.title),
+                        focusedBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(
+                            width: 3.0,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
                       ),
-                      Text(
-                        "Time: " + printDuration(_duration),
-                        style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                      onChanged: (value) {
+                        setState(() {
+                          _title = value;
+                        });
+                      },
+                    ),
+                  ),
+                  Container(
+                    decoration: getContainerDecoration(_currentColor),
+                    height: 200,
+                    child: Center(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          NumberPicker(
+                            value: _hours.toInt(),
+                            minValue: 0,
+                            maxValue: 24,
+                            itemWidth: 60,
+                            haptics: true,
+                            textStyle: _textStyle,
+                            infiniteLoop: true,
+                            selectedTextStyle: _selectedTextStyle,
+                            onChanged: (value) =>
+                                setState(() => _hours = value),
+                          ),
+                          const Text(":"),
+                          NumberPicker(
+                            haptics: true,
+                            value: _minutes.toInt(),
+                            minValue: 0,
+                            maxValue: 60,
+                            zeroPad: true,
+                            itemWidth: 60,
+                            infiniteLoop: true,
+                            textStyle: _textStyle,
+                            selectedTextStyle: _selectedTextStyle,
+                            onChanged: (value) =>
+                                setState(() => _minutes = value),
+                          ),
+                          const Text(":"),
+                          NumberPicker(
+                            value: _seconds.toInt(),
+                            minValue: 0,
+                            maxValue: 60,
+                            itemWidth: 60,
+                            zeroPad: true,
+                            step: 10,
+                            infiniteLoop: true,
+                            textStyle: _textStyle,
+                            selectedTextStyle: _selectedTextStyle,
+                            onChanged: (value) =>
+                                setState(() => _seconds = value),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: TextButton(
+                            onPressed: () {
+                              showDialog(
+                                  context: context,
+                                  builder: (BuildContext context) {
+                                    Color _pickedColor = _currentColor;
+                                    return AlertDialog(
+                                      elevation: 10,
+                                      title: const Text("Pick color"),
+                                      content: BlockPicker(
+                                        key: UniqueKey(),
+                                        pickerColor: _currentColor,
+                                        onColorChanged: (color) =>
+                                            _pickedColor = color,
+                                        availableColors: colors,
+                                        layoutBuilder: pickerLayoutBuilder,
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                            onPressed: () =>
+                                                Navigator.of(context).pop(),
+                                            child: const Text("CANCEL")),
+                                        TextButton(
+                                            onPressed: () {
+                                              changeColor(_pickedColor);
+                                              Navigator.of(context).pop();
+                                            },
+                                            child: const Text("PICK"))
+                                      ],
+                                    );
+                                  });
+                            },
+                            child: const Text("PICK COLOR")),
+                      ),
+                      Expanded(
+                        child: Flex(
+                          direction: Axis.horizontal,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: TextButton(
+                            onPressed: () async {
+                              await setTimers();
+                              Navigator.of(context).pop(context);
+                            },
+                            child: const Text("SAVE")),
                       )
                     ],
-                  ),
+                  )
                 ],
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18.0),
-            child: TextFormField(
-              textCapitalization: TextCapitalization.words,
-              controller: titleField,
-              decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  labelText: 'Title',
-                  icon: Icon(Icons.title)),
-              onChanged: (value) {
-                setState(() {
-                  _title = value;
-                });
-              },
-            ),
-          ),
-          KeyboardHider(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16.0),
-              child: getDurationPicker(),
-            ),
-          ),
-          KeyboardHider(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: BlockPicker(
-                key: UniqueKey(),
-                pickerColor: _currentColor,
-                onColorChanged: changeColor,
-                availableColors: colors,
-                layoutBuilder: pickerLayoutBuilder,
-              ),
-            ),
-          )
         ],
       ),
     );
   }
 
-  void changeColor(Color color) => setState(() => _currentColor = color);
+  void changeColor(Color color) {
+    setState(() {
+      _currentColor = color;
+      _foreColor =
+          useWhiteForeground(_currentColor) ? Colors.white : Colors.black;
+    });
+  }
 
   Widget pickerLayoutBuilder(
       BuildContext context, List<Color> colors, PickerItem child) {
@@ -205,58 +273,10 @@ class _CreateTimerState extends State<CreateTimer> {
       width: MediaQuery.of(context).size.width,
       height: orientation == Orientation.portrait ? 360 : 240,
       child: GridView.count(
-        crossAxisCount: orientation == Orientation.portrait ? 6 : 12,
+        crossAxisCount: orientation == Orientation.portrait ? 4 : 8,
         crossAxisSpacing: 5,
         mainAxisSpacing: 5,
         children: [for (Color color in colors) child(color)],
-      ),
-    );
-  }
-
-  getDurationPicker() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.0),
-            child: Text("Minutes"),
-          ),
-          Slider.adaptive(
-            min: 0,
-            max: 60,
-            value: _duration.inMinutes.remainder(60),
-            onChanged: (minutes) {
-              setState(() {
-                _minutes = Duration(minutes: minutes.toInt());
-                _duration = Duration(
-                  hours: _hours.inHours,
-                  minutes: _minutes.inMinutes,
-                );
-              });
-            },
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.0),
-            child: Text("Hours"),
-          ),
-          Slider.adaptive(
-            min: 0,
-            max: 12,
-            value: _duration.inHours.remainder(60),
-            onChanged: (hours) {
-              setState(() {
-                _hours = Duration(hours: hours.toInt());
-                _duration = Duration(
-                  hours: _hours.inHours,
-                  minutes: _minutes.inMinutes,
-                );
-              });
-            },
-          ),
-        ],
       ),
     );
   }
