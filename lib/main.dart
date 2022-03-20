@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:provider/provider.dart';
+// import 'package:google_mobile_ads/google_mobile_ads.dart';
+// import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timers/ad_state.dart';
+// import 'package:timers/ad_state.dart';
 import 'package:wakelock/wakelock.dart';
 import 'package:audioplayers/audioplayers.dart';
 
@@ -23,8 +23,8 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // https://stackoverflow.com/questions/53105320/how-to-load-theme-at-beginning-in-fluttter
   // load the shared preferences from disk before the app is started
-  final initFuture = MobileAds.instance.initialize();
-  final adState = AdState(initFuture);
+  // final initFuture = MobileAds.instance.initialize();
+  // final adState = AdState(initFuture);
 
   final prefs = await SharedPreferences.getInstance();
 
@@ -33,12 +33,12 @@ void main() async {
   SystemChrome.setPreferredOrientations(
       [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
 
-  runApp(
-    Provider.value(
-      value: adState,
-      builder: (context, child) => MyApp(appPreferences: appPreferences),
-    ),
-  );
+  runApp(MyApp(appPreferences: appPreferences)
+      // Provider.value(
+      //   value: adState,
+      //   builder: (context, child) => MyApp(appPreferences: appPreferences),
+      // ),
+      );
 }
 
 class MyApp extends StatelessWidget {
@@ -100,8 +100,8 @@ class MyHomePage extends StatefulWidget {
 
 class _MyHomePageState extends State<MyHomePage> {
   final scaffoldKey = GlobalKey<ScaffoldState>();
-  late BannerAd _banner1;
-  late BannerAd _banner2;
+  // late BannerAd _banner1;
+  // late BannerAd _banner2;
 
   AudioCache cache = AudioCache();
   AudioPlayer player = AudioPlayer();
@@ -116,30 +116,30 @@ class _MyHomePageState extends State<MyHomePage> {
   // ignore: unused_field
   late Timer _everySecond;
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
+  // @override
+  // void didChangeDependencies() {
+  //   super.didChangeDependencies();
 
-    final adState = Provider.of<AdState>(context);
+  //   final adState = Provider.of<AdState>(context);
 
-    adState.initialization.then((status) {
-      setState(() {
-        _banner1 = BannerAd(
-            size: AdSize.banner,
-            adUnitId: adState.bannerAdUnitId,
-            listener: adState.adListener,
-            request: const AdRequest())
-          ..load();
+  //   adState.initialization.then((status) {
+  //     setState(() {
+  //       _banner1 = BannerAd(
+  //           size: AdSize.banner,
+  //           adUnitId: adState.bannerAdUnitId,
+  //           listener: adState.adListener,
+  //           request: const AdRequest())
+  //         ..load();
 
-        _banner2 = BannerAd(
-            size: AdSize.banner,
-            adUnitId: adState.bannerAdUnitId,
-            listener: adState.adListener,
-            request: const AdRequest())
-          ..load();
-      });
-    });
-  }
+  //       _banner2 = BannerAd(
+  //           size: AdSize.banner,
+  //           adUnitId: adState.bannerAdUnitId,
+  //           listener: adState.adListener,
+  //           request: const AdRequest())
+  //         ..load();
+  //     });
+  //   });
+  // }
 
   @override
   void initState() {
@@ -726,7 +726,8 @@ class _MyHomePageState extends State<MyHomePage> {
       return SliverToBoxAdapter(
           child: SizedBox(
         height: 50,
-        child: AdWidget(ad: _banner1),
+        // child: AdWidget(ad: _banner1),
+        child: Container(height: 50),
       ));
     } else {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
@@ -739,7 +740,8 @@ class _MyHomePageState extends State<MyHomePage> {
       return SliverToBoxAdapter(
           child: SizedBox(
         height: 50,
-        child: AdWidget(ad: _banner2),
+        // child: AdWidget(ad: _banner2),
+        child: Container(height: 50),
       ));
     } else {
       return const SliverToBoxAdapter(child: SizedBox.shrink());

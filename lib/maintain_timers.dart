@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:provider/provider.dart';
+// import 'package:google_mobile_ads/google_mobile_ads.dart';
+// import 'package:provider/provider.dart';
 import 'package:timers/utils/timer_card.dart';
-import 'ad_state.dart';
+// import 'ad_state.dart';
 import 'create_timer.dart';
 import 'models/timers.dart';
 import 'utils/extensions.dart';
@@ -20,33 +20,33 @@ class MaintainTimers extends StatefulWidget {
 class _MaintainTimersState extends State<MaintainTimers> {
   List<MyTimer> timers = [];
 
-  bool _isAdLoaded = false;
-  late InterstitialAd _interstitalAd;
+  // bool _isAdLoaded = false;
+  // late InterstitialAd _interstitalAd;
 
-  void onAdLoaded(InterstitialAd ad) {
-    setState(() {
-      _interstitalAd = ad;
-      _isAdLoaded = true;
-    });
-  }
+  // void onAdLoaded(InterstitialAd ad) {
+  //   setState(() {
+  //     _interstitalAd = ad;
+  //     _isAdLoaded = true;
+  //   });
+  // }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
+  // @override
+  // void didChangeDependencies() {
+  //   super.didChangeDependencies();
 
-    final adState = Provider.of<AdState>(context);
+  //   final adState = Provider.of<AdState>(context);
 
-    adState.initialization.then((status) {
-      setState(() {
-        InterstitialAd.load(
-          adUnitId: adState.interstitialAdUnitId,
-          request: const AdRequest(),
-          adLoadCallback: InterstitialAdLoadCallback(
-              onAdLoaded: onAdLoaded, onAdFailedToLoad: (error) {}),
-        );
-      });
-    });
-  }
+  //   adState.initialization.then((status) {
+  //     setState(() {
+  //       InterstitialAd.load(
+  //         adUnitId: adState.interstitialAdUnitId,
+  //         request: const AdRequest(),
+  //         adLoadCallback: InterstitialAdLoadCallback(
+  //             onAdLoaded: onAdLoaded, onAdFailedToLoad: (error) {}),
+  //       );
+  //     });
+  //   });
+  // }
 
   @override
   void initState() {
@@ -72,9 +72,9 @@ class _MaintainTimersState extends State<MaintainTimers> {
   Widget build(BuildContext context) {
     return WillPopScope(
       onWillPop: () async {
-        if (_isAdLoaded) {
-          _interstitalAd.show();
-        }
+        // if (_isAdLoaded) {
+        //   _interstitalAd.show();
+        // }
         Navigator.of(context).pop();
         return false;
       },
