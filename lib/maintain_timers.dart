@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 // import 'package:google_mobile_ads/google_mobile_ads.dart';
 // import 'package:provider/provider.dart';
@@ -135,22 +133,16 @@ class _MaintainTimersState extends State<MaintainTimers> {
       },
       children: <Widget>[
         for (int index = 0; index < timers.length; index++)
-          buildCard(timers, index, containerStyle(context)),
+          buildCard(timers, index),
       ],
     );
   }
 
-  buildCard(timers, index, containerStyle) {
-    Color color = getTextColor(containerStyle, context);
-
+  buildCard(timers, index) {
     return Dismissible(
       key: Key("$index"),
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
-          if (timers[index].image != "") {
-            widget.storage.deleteImage(File(timers[index].image));
-          }
-
           setState(() {
             timers.removeAt(index);
             setTimers();
@@ -212,7 +204,8 @@ class _MaintainTimersState extends State<MaintainTimers> {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 0, right: 18.0),
-              child: getMyIcon(timers[index], color),
+              child: getMyIcon(
+                  timers[index], Theme.of(context).colorScheme.onSurface),
             ),
             Expanded(
               child: Column(
@@ -228,11 +221,14 @@ class _MaintainTimersState extends State<MaintainTimers> {
                           style: Theme.of(context)
                               .textTheme
                               .headlineMedium!
-                              .apply(color: color)),
+                              .apply(
+                                  color:
+                                      Theme.of(context).colorScheme.onSurface)),
                     ),
                   ),
                   Text("Time: " + printDuration(timers[index].duration),
-                      style: TextStyle(color: color))
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface))
                 ],
               ),
             ),
@@ -241,7 +237,7 @@ class _MaintainTimersState extends State<MaintainTimers> {
               child: Icon(
                 Icons.drag_handle,
                 size: 30,
-                color: color,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             )
           ],

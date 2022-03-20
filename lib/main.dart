@@ -227,7 +227,7 @@ class _MyHomePageState extends State<MyHomePage> {
       return ListView.builder(
         itemCount: timers.length,
         itemBuilder: (BuildContext context, int index) {
-          return buildTimerCard(timers, index, containerStyle(context));
+          return buildTimerCard(timers, index);
         },
       );
     } else {
@@ -269,15 +269,12 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 
-  buildTimerCard(timers, index, containerStyle) {
-    Color color = getTextColor(containerStyle, context);
-
+  buildTimerCard(timers, index) {
     return GestureDetector(
       onTap: () {
         RunningTimer rt = RunningTimer(
             timers[index].title,
             timers[index].duration,
-            timers[index].image,
             timers[index].color,
             DateTime.now(),
             timers[index].foreColor);
@@ -306,7 +303,7 @@ class _MyHomePageState extends State<MyHomePage> {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 0, right: 18.0),
-              child: getMyIcon(timers[index], color),
+              child: getMyIcon(timers[index], Theme.of(context).colorScheme.onSurface),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -322,12 +319,12 @@ class _MyHomePageState extends State<MyHomePage> {
                       style: Theme.of(context)
                           .textTheme
                           .headlineMedium!
-                          .apply(color: color),
+                          .apply(color: Theme.of(context).colorScheme.onSurface),
                     ),
                   ),
                 ),
                 Text("Time: " + printDuration(timers[index].duration),
-                    style: (TextStyle(color: color)))
+                    style: (TextStyle(color: Theme.of(context).colorScheme.onSurface)))
               ],
             ),
           ],
@@ -363,7 +360,7 @@ class _MyHomePageState extends State<MyHomePage> {
         delegate: SliverChildBuilderDelegate(
           (BuildContext context, int index) {
             return buildRunningTimerCards(
-                runningTimers, index, containerStyle(context));
+                runningTimers, index);
           },
           childCount: runningTimers.length,
         ),
@@ -397,10 +394,7 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 
-  buildRunningTimerCards(
-      List<RunningTimer> runningTimers, int index, containerStyle) {
-    Color color = getTextColor(containerStyle, context);
-
+  buildRunningTimerCards(List<RunningTimer> runningTimers, int index) {
     return GestureDetector(
       onDoubleTap: () {
         showDialog(
@@ -430,13 +424,15 @@ class _MyHomePageState extends State<MyHomePage> {
                                   style: Theme.of(context)
                                       .textTheme
                                       .headlineMedium!
-                                      .apply(color: color)),
+                                      .apply(color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface)),
                             ),
                           ),
                           Text(
                               "Time: " +
                                   printDuration(runningTimers[index].duration),
-                              style: TextStyle(color: color))
+                              style: TextStyle(color: Theme.of(context).colorScheme.onSurface))
                         ],
                       ),
                     ),
@@ -468,7 +464,7 @@ class _MyHomePageState extends State<MyHomePage> {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 0, right: 18.0),
-              child: getMyIcon(runningTimers[index], color),
+              child: getMyIcon(runningTimers[index], Theme.of(context).colorScheme.onSurface),
             ),
             Expanded(
               child: Column(
@@ -485,20 +481,20 @@ class _MyHomePageState extends State<MyHomePage> {
                         style: Theme.of(context)
                             .textTheme
                             .headlineMedium!
-                            .apply(color: color),
+                            .apply(color: Theme.of(context).colorScheme.onSurface),
                       ),
                     ),
                   ),
                   Text(
                     "Time: " + printDuration(runningTimers[index].duration),
-                    style: TextStyle(color: color),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
                   )
                 ],
               ),
             ),
             Padding(
               padding: const EdgeInsets.only(right: 20.0),
-              child: getTimeBalance(index, color),
+              child: getTimeBalance(index),
             ),
           ],
         ),
@@ -506,7 +502,7 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  getTimeBalance(int index, Color color) {
+  getTimeBalance(int index) {
     final theme = Theme.of(context);
     String twoDigits(int n) => n.toString().padLeft(2, "0");
     Duration balance = getTimerBalance(index);
@@ -516,11 +512,11 @@ class _MyHomePageState extends State<MyHomePage> {
       return RichText(
         text: TextSpan(
             text: balance.inSeconds.toString(),
-            style: theme.textTheme.displaySmall?.apply(color: color),
+            style: theme.textTheme.displaySmall?.apply(color: Theme.of(context).colorScheme.onSurface),
             children: [
               TextSpan(
                   text: "s",
-                  style: theme.textTheme.headlineSmall?.apply(color: color))
+                  style: theme.textTheme.headlineSmall?.apply(color: Theme.of(context).colorScheme.onSurface))
             ]),
       );
     } else if (balance.inHours < 1) {
@@ -528,15 +524,15 @@ class _MyHomePageState extends State<MyHomePage> {
       return RichText(
         text: TextSpan(
             text: balance.inMinutes.toString(),
-            style: theme.textTheme.displaySmall?.apply(color: color),
+            style: theme.textTheme.displaySmall?.apply(color: Theme.of(context).colorScheme.onSurface),
             children: [
               TextSpan(
                 text: "m ",
-                style: theme.textTheme.bodyLarge?.apply(color: color),
+                style: theme.textTheme.bodyLarge?.apply(color: Theme.of(context).colorScheme.onSurface),
               ),
               TextSpan(
                   text: (balance.inSeconds.remainder(60)).toString(),
-                  style: theme.textTheme.headlineSmall?.apply(color: color)),
+                  style: theme.textTheme.headlineSmall?.apply(color: Theme.of(context).colorScheme.onSurface)),
             ]),
       );
     } else {
@@ -544,20 +540,20 @@ class _MyHomePageState extends State<MyHomePage> {
       return RichText(
         text: TextSpan(
             text: balance.inHours.toString(),
-            style: theme.textTheme.headlineSmall?.apply(color: color),
+            style: theme.textTheme.headlineSmall?.apply(color: Theme.of(context).colorScheme.onSurface),
             children: [
               TextSpan(
                   text: ":",
-                  style: theme.textTheme.bodyLarge?.apply(color: color)),
+                  style: theme.textTheme.bodyLarge?.apply(color: Theme.of(context).colorScheme.onSurface)),
               TextSpan(
                   text: (twoDigits(balance.inMinutes.remainder(60))).toString(),
-                  style: theme.textTheme.headlineSmall?.apply(color: color)),
+                  style: theme.textTheme.headlineSmall?.apply(color: Theme.of(context).colorScheme.onSurface)),
               TextSpan(
                   text: "m ",
-                  style: theme.textTheme.bodyLarge?.apply(color: color)),
+                  style: theme.textTheme.bodyLarge?.apply(color: Theme.of(context).colorScheme.onSurface)),
               TextSpan(
                   text: (balance.inSeconds.remainder(60)).toString(),
-                  style: theme.textTheme.headlineSmall?.apply(color: color)),
+                  style: theme.textTheme.headlineSmall?.apply(color: Theme.of(context).colorScheme.onSurface)),
             ]),
       );
     }
@@ -596,7 +592,7 @@ class _MyHomePageState extends State<MyHomePage> {
         delegate: SliverChildBuilderDelegate(
           (BuildContext context, int index) {
             return buildElapsedTimerCards(
-                elapsedTimers, index, containerStyle(context));
+                elapsedTimers, index);
           },
           childCount: elapsedTimers.length,
         ),
@@ -608,10 +604,7 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 
-  buildElapsedTimerCards(
-      List<RunningTimer> elapsedTimers, int index, containerStyle) {
-    Color color = getTextColor(containerStyle, context);
-
+  buildElapsedTimerCards(List<RunningTimer> elapsedTimers, int index) {
     return GestureDetector(
       onTap: () {
         player.stop();
@@ -626,7 +619,7 @@ class _MyHomePageState extends State<MyHomePage> {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 0, right: 18.0),
-              child: getMyIcon(elapsedTimers[index], color),
+              child: getMyIcon(elapsedTimers[index], Theme.of(context).colorScheme.onSurface),
             ),
             Expanded(
                 child: Padding(
@@ -645,19 +638,19 @@ class _MyHomePageState extends State<MyHomePage> {
                           style: Theme.of(context)
                               .textTheme
                               .headlineMedium!
-                              .apply(color: color),
+                              .apply(color: Theme.of(context).colorScheme.onSurface),
                         ),
                       ),
                     ),
                     Text(
                       "Time: " + printDuration(elapsedTimers[index].duration),
-                      style: TextStyle(color: color),
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
                     ),
                     Padding(
                         padding: const EdgeInsets.only(top: 4.0),
                         child: Text(
                             "Ended: ${simplyFormat(elapsedTimers[index].startTime.add(elapsedTimers[index].duration))}",
-                            style: TextStyle(color: color)))
+                            style: TextStyle(color: Theme.of(context).colorScheme.onSurface)))
                   ]),
             )),
             Padding(
@@ -665,7 +658,7 @@ class _MyHomePageState extends State<MyHomePage> {
               child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.alarm_on_outlined, size: 50, color: color),
+                    Icon(Icons.alarm_on_outlined, size: 50, color: Theme.of(context).colorScheme.onSurface),
                   ]),
             )
           ],

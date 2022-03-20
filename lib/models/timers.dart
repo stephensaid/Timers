@@ -2,8 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
-import 'package:path/path.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:timers/utils/extensions.dart';
@@ -22,41 +20,9 @@ class TimerStorage {
     return directory.path;
   }
 
-  Future<String> get _localImagePath async {
-    String directory = await _localPath;
-    directory += "/images";
-    bool directoryExists = await Directory(directory).exists();
-
-    if (!directoryExists) {
-      Directory(directory).createSync();
-    }
-
-    return Directory(directory).path;
-  }
-
   Future<File> get _localFile async {
     final path = await _localPath;
     return File('$path/timers.txt');
-  }
-
-  Future<File> saveImage(File sourceFile) async {
-    String path = await _localImagePath;
-
-    try {
-      return await sourceFile.rename('$path/${basename(sourceFile.path)}');
-    } catch (e) {
-      return await sourceFile.copy('$path/${basename(sourceFile.path)}');
-    }
-  }
-
-  Future<void> deleteImage(File sourceFile) async {
-    try {
-      sourceFile.delete();
-    } catch (e) {
-      if (kDebugMode) {
-        print(e);
-      }
-    }
   }
 
   Future<List<MyTimer>> readTimerJson() async {
@@ -73,7 +39,6 @@ class TimerStorage {
         MyTimer timer = MyTimer(
           t['title'],
           Duration(minutes: t['duration']),
-          t['image'],
           t['color'].toString().toColor(),
           t['foreColor'].toString().toColor(),
         );
@@ -97,14 +62,12 @@ class TimerStorage {
 class MyTimer {
   late String title;
   late Duration duration;
-  late String image;
   late Color color;
   late Color foreColor;
 
   MyTimer(
     this.title,
     this.duration,
-    this.image,
     this.color,
     this.foreColor,
   );
@@ -113,7 +76,6 @@ class MyTimer {
     final Map<String, dynamic> map = <String, dynamic>{};
     map['title'] = title;
     map['duration'] = duration.inMinutes;
-    map['image'] = image;
     map['color'] = colorToString(color);
     map['foreColor'] = colorToString(foreColor);
     return map;
@@ -127,7 +89,6 @@ class MyTimer {
 class RunningTimer {
   late String title;
   late Duration duration;
-  late String image;
   late Color color;
   late DateTime startTime;
   late Color foreColor;
@@ -135,7 +96,6 @@ class RunningTimer {
   RunningTimer(
     this.title,
     this.duration,
-    this.image,
     this.color,
     this.startTime,
     this.foreColor,

@@ -35,20 +35,6 @@ extension ColorExtension on String {
   }
 }
 
-containerStyle(context) => AppPreferences.of(context).containerStyle;
-
-getTextColor(containerStyle, context) {
-  Color color;
-  switch (containerStyle) {
-    case 2:
-      color = Colors.black;
-      break;
-    default:
-      color = Theme.of(context).colorScheme.onSurface;
-  }
-  return color;
-}
-
 // https://www.kindacode.com/article/ways-to-format-datetime-in-flutter/
 simplyFormat(DateTime time) {
   String hour = time.hour.toString();

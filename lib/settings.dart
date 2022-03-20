@@ -50,7 +50,6 @@ class SettingsState extends State<SettingsPage> {
     _currentThemeColor = appPreferences.currentThemeColor;
     _alwaysOn = appPreferences.alwaysOn;
     _autoStopAlarm = appPreferences.autoStopAlarm;
-    _containerStyle = appPreferences.containerStyle;
 
     return Scaffold(
       appBar: AppBar(title: const Text("Settings")),
@@ -126,82 +125,6 @@ class SettingsState extends State<SettingsPage> {
                     });
                   })
             ],
-          ),
-        ),
-        const Divider(),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 24.0, horizontal: 24.0),
-          child: GestureDetector(
-            onTap: () {
-              showModalBottomSheet(
-                  isScrollControlled: false,
-                  context: context,
-                  builder: (BuildContext context) {
-                    return Column(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.all(18.0),
-                          child: Text("Select timer style",
-                              style: theme.textTheme.headline6),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 24.0),
-                          child: GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                AppPreferences.of(context).setContainerStyle(1);
-                              });
-                              Navigator.of(context).pop();
-                            },
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.start,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(
-                                      vertical: 18.0, horizontal: 18),
-                                  child: Text("Style 1"),
-                                ),
-                                Image.asset('assets/style1.png'),
-                              ],
-                            ),
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              AppPreferences.of(context).setContainerStyle(2);
-                            });
-                            Navigator.of(context).pop();
-                          },
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.start,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Padding(
-                                padding: EdgeInsets.symmetric(
-                                    vertical: 18.0, horizontal: 18),
-                                child: Text("Style 2"),
-                              ),
-                              Image.asset('assets/style2.png'),
-                            ],
-                          ),
-                        ),
-                      ],
-                    );
-                  });
-            },
-            child: Row(
-              children: [
-                const Expanded(child: Text("Timer style")),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                  child: Text("Style ${_containerStyle.toString()}"),
-                ),
-              ],
-            ),
           ),
         ),
         const Divider(),

@@ -1,10 +1,5 @@
-import 'dart:io';
-
-// import 'package:duration_picker/duration_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:timers/utils/extensions.dart';
 import 'package:timers/utils/timer_card.dart';
 
@@ -45,14 +40,11 @@ class CreateTimer extends StatefulWidget {
 class _CreateTimerState extends State<CreateTimer> {
   String _title = '';
   Duration _duration = const Duration(seconds: 60);
-  XFile? _imageFile;
   Color _currentColor = colors[13];
-  dynamic _pickImageError;
-  String? _retrieveDataError;
-  final ImagePicker _picker = ImagePicker();
   bool editing = false;
   int index = -1;
   TextEditingController titleField = TextEditingController(text: "");
+  Duration _seconds = const Duration(seconds: 0);
   Duration _minutes = const Duration(minutes: 0);
   Duration _hours = const Duration(hours: 0);
 
@@ -75,11 +67,9 @@ class _CreateTimerState extends State<CreateTimer> {
           editing = true;
           _title = timers[index].title;
           _duration = timers[index].duration;
-          _hours = Duration(hours: _duration.inHours);
+          _seconds = Duration(seconds: _duration.inSeconds.remainder(60));
           _minutes = Duration(minutes: _duration.inMinutes.remainder(60));
-          if (timers[index].image != '') {
-            _imageFile = XFile(timers[index].image);
-          }
+          _hours = Duration(hours: _duration.inHours);
           _currentColor = timers[index].color;
           titleField = TextEditingController(text: _title);
         }
@@ -88,27 +78,16 @@ class _CreateTimerState extends State<CreateTimer> {
   }
 
   Future<void> setTimers() async {
-    String _savedImage = '';
-
-    if (_imageFile != null) {
-      File file = File(_imageFile!.path);
-      await widget.storage.saveImage(file).then((File file) {
-        _savedImage = file.path;
-      });
-    }
-
     Color _foreColor =
         useWhiteForeground(_currentColor) ? Colors.white : Colors.black;
 
     if (editing) {
       timers[index].title = _title;
       timers[index].duration = _duration;
-      timers[index].image = _savedImage;
       timers[index].color = _currentColor;
       timers[index].foreColor = _foreColor;
     } else {
-      MyTimer newTimer =
-          MyTimer(_title, _duration, _savedImage, _currentColor, _foreColor);
+      MyTimer newTimer = MyTimer(_title, _duration, _currentColor, _foreColor);
       timers.add(newTimer);
     }
 
@@ -118,8 +97,6 @@ class _CreateTimerState extends State<CreateTimer> {
 
   @override
   Widget build(BuildContext context) {
-    Color color = getTextColor(containerStyle(context), context);
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('New timer'),
@@ -150,33 +127,6 @@ class _CreateTimerState extends State<CreateTimer> {
               decoration: getContainerDecoration(context, _currentColor),
               child: Row(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 0, right: 18.0),
-                    child: !kIsWeb &&
-                            defaultTargetPlatform == TargetPlatform.android
-                        ? FutureBuilder<void>(
-                            future: retrieveLostData(),
-                            builder: (BuildContext context,
-                                AsyncSnapshot<void> snapshot) {
-                              switch (snapshot.connectionState) {
-                                case ConnectionState.none:
-                                case ConnectionState.waiting:
-                                case ConnectionState.done:
-                                  return _previewImages();
-                                default:
-                                  if (snapshot.hasError) {
-                                    // 'Pick image error: ${snapshot.error}}',
-                                    return const Text("Error",
-                                        textAlign: TextAlign.center);
-                                  } else {
-                                    return const Text('Set icon here',
-                                        textAlign: TextAlign.center);
-                                  }
-                              }
-                            },
-                          )
-                        : _previewImages(),
-                  ),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -189,13 +139,16 @@ class _CreateTimerState extends State<CreateTimer> {
                             style: Theme.of(context)
                                 .textTheme
                                 .headlineMedium!
-                                .apply(color: color),
+                                .apply(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface),
                           ),
                         ),
                       ),
                       Text(
                         "Time: " + printDuration(_duration),
-                        style: TextStyle(color: color),
+                        style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
                       )
                     ],
                   ),
@@ -243,173 +196,6 @@ class _CreateTimerState extends State<CreateTimer> {
   }
 
   void changeColor(Color color) => setState(() => _currentColor = color);
-
-  Future<void> _onImageButtonPressed(ImageSource source,
-      {BuildContext? context}) async {
-    await _displayPickImageDialog(context!,
-        (double? maxWidth, double? maxHeight, int? quality) async {
-      try {
-        final XFile? pickedFile = await _picker.pickImage(
-          source: source,
-          maxWidth: maxWidth,
-          maxHeight: maxHeight,
-          imageQuality: quality,
-        );
-        setState(() {
-          _imageFile = pickedFile;
-        });
-      } catch (e) {
-        setState(() {
-          _pickImageError = e;
-        });
-      }
-    });
-  }
-
-  Widget _previewImages() {
-    final Text? retrieveError = _getRetrieveErrorWidget();
-
-    var myIcon = GestureDetector(
-      onTap: (() => _pickImageDialog()),
-      child: const Padding(
-        padding: EdgeInsets.symmetric(vertical: 12.0),
-        child: SizedBox(
-          height: 100,
-          width: 100,
-          child: Icon(
-            Icons.image,
-            size: 50,
-          ),
-        ),
-      ),
-    );
-    if (retrieveError != null) {
-      return myIcon;
-    }
-    if (_imageFile != null) {
-      return GestureDetector(
-        onTap: () {
-          setState(() => _imageFile = null);
-          _previewImages();
-        },
-        child: Stack(children: [
-          SizedBox(
-              width: 100,
-              height: 100,
-              child: kIsWeb
-                  ? Image.network(
-                      (_imageFile!.path),
-                      width: 100,
-                      height: 100,
-                      fit: BoxFit.cover,
-                    )
-                  : Image.file(
-                      File(_imageFile!.path),
-                      width: 100,
-                      height: 100,
-                      fit: BoxFit.cover,
-                    )),
-          const SizedBox(
-            width: 100,
-            height: 100,
-            child: Icon(
-              Icons.restart_alt,
-              size: 40,
-            ),
-          ),
-        ]),
-      );
-    } else if (_pickImageError != null) {
-      return myIcon;
-    }
-    return myIcon;
-  }
-
-  Future<void> retrieveLostData() async {
-    final LostDataResponse response = await _picker.retrieveLostData();
-    if (response.isEmpty) {
-      return;
-    }
-    if (response.file != null) {
-      setState(() {
-        _imageFile = response.file;
-      });
-    } else {
-      _retrieveDataError = response.exception!.code;
-    }
-  }
-
-  Future<void> _pickImageDialog() async {
-    return showDialog<void>(
-      context: context,
-      barrierDismissible: false, // user must tap button!
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text("Select source"),
-          content: SingleChildScrollView(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                GestureDetector(
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    _onImageButtonPressed(ImageSource.camera, context: context);
-                  },
-                  child: Column(
-                    children: const [
-                      SizedBox(
-                          height: 60,
-                          width: 100,
-                          child: Icon(Icons.camera, size: 40)),
-                      Text("Camera"),
-                    ],
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    _onImageButtonPressed(ImageSource.gallery,
-                        context: context);
-                  },
-                  child: Column(
-                    children: const [
-                      SizedBox(
-                          height: 60,
-                          width: 100,
-                          child: Icon(Icons.collections, size: 40)),
-                      Text("Gallery"),
-                    ],
-                  ),
-                )
-              ],
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              child: Text('CANCEL',
-                  style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface)),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Text? _getRetrieveErrorWidget() {
-    if (_retrieveDataError != null) {
-      final Text result = Text(_retrieveDataError!);
-      _retrieveDataError = null;
-      return result;
-    }
-    return null;
-  }
-
-  Future<void> _displayPickImageDialog(
-      BuildContext context, OnPickImageCallback onPick) async {
-    onPick(100, 100, 80);
-  }
 
   Widget pickerLayoutBuilder(
       BuildContext context, List<Color> colors, PickerItem child) {
@@ -474,21 +260,4 @@ class _CreateTimerState extends State<CreateTimer> {
       ),
     );
   }
-
-  // getDurationPicker2() {
-  //   return DurationPicker(
-  //     // key: Key(_duration.toString()),
-  //     duration: _duration,
-  //     height: 250,
-  //     width: 250,
-  //     baseUnit: BaseUnit.minute,
-  //     onChange: (val) {
-  //       setState(() => _duration = val);
-  //     },
-  //     snapToMins: 1.0,
-  //   );
-  // }
 }
-
-typedef OnPickImageCallback = void Function(
-    double? maxWidth, double? maxHeight, int? quality);
