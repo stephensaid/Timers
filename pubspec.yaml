@@ -36,15 +36,15 @@ dependencies:
   cupertino_icons: ^1.0.2
   shared_preferences: ^2.0.13
   path_provider: ^2.0.9
+  provider: ^6.0.2
   wakelock: ^0.6.1+1
   image_picker: ^0.8.4+10
   flutter_colorpicker: ^1.0.3
   introduction_screen: ^3.0.0
   audioplayers: ^0.20.1
-  date_format: ^2.0.5
   url_launcher: ^6.0.20
   package_info_plus: ^1.4.0
-  # google_mobile_ads: ^1.1.0
+  google_mobile_ads: ^1.1.0
 
 dev_dependencies:
   flutter_test:

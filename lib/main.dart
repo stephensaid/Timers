@@ -1,9 +1,11 @@
 import 'dart:async';
 
-import 'package:date_format/date_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timers/ad_state.dart';
 import 'package:wakelock/wakelock.dart';
 import 'package:audioplayers/audioplayers.dart';
 
@@ -21,6 +23,9 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // https://stackoverflow.com/questions/53105320/how-to-load-theme-at-beginning-in-fluttter
   // load the shared preferences from disk before the app is started
+  final initFuture = MobileAds.instance.initialize();
+  final adState = AdState(initFuture);
+
   final prefs = await SharedPreferences.getInstance();
 
   // create new app preferences controller, which will get the currently selected from shared preferences
@@ -28,7 +33,12 @@ void main() async {
   SystemChrome.setPreferredOrientations(
       [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
 
-  runApp(MyApp(appPreferences: appPreferences));
+  runApp(
+    Provider.value(
+      value: adState,
+      builder: (context, child) => MyApp(appPreferences: appPreferences),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -90,11 +100,13 @@ class MyHomePage extends StatefulWidget {
 
 class _MyHomePageState extends State<MyHomePage> {
   final scaffoldKey = GlobalKey<ScaffoldState>();
+  late BannerAd _banner1;
+  late BannerAd _banner2;
 
   AudioCache cache = AudioCache();
   AudioPlayer player = AudioPlayer();
-  static const String alarm = 'alarm.mp3';
-  static const String warning = 'warning.mp3';
+  static const String _alarm = 'alarm.mp3';
+  static const String _warning = 'warning.mp3';
 
   bool autoStopAlarm = true;
 
@@ -103,6 +115,31 @@ class _MyHomePageState extends State<MyHomePage> {
   List<RunningTimer> elapsedTimers = [];
   // ignore: unused_field
   late Timer _everySecond;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final adState = Provider.of<AdState>(context);
+
+    adState.initialization.then((status) {
+      setState(() {
+        _banner1 = BannerAd(
+            size: AdSize.banner,
+            adUnitId: adState.bannerAdUnitId,
+            listener: adState.adListener,
+            request: const AdRequest())
+          ..load();
+
+        _banner2 = BannerAd(
+            size: AdSize.banner,
+            adUnitId: adState.bannerAdUnitId,
+            listener: adState.adListener,
+            request: const AdRequest())
+          ..load();
+      });
+    });
+  }
 
   @override
   void initState() {
@@ -170,10 +207,13 @@ class _MyHomePageState extends State<MyHomePage> {
           )
         ],
       ),
+
       body: CustomScrollView(
         slivers: [
           buildElapsedTimersList(),
+          buildAdBanner1(),
           buildRunningTimersList(),
+          buildAdBanner2()
         ],
       ),
       // getBody(),
@@ -270,11 +310,13 @@ class _MyHomePageState extends State<MyHomePage> {
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Flexible(
-                  flex: 2,
+                FittedBox(
+                  fit: BoxFit.contain,
                   child: Padding(
-                    padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                    padding: const EdgeInsets.only(
+                        bottom: 8.0, top: 8.0, right: 8.0),
                     child: Text(
                       timers[index].title,
                       style: Theme.of(context)
@@ -326,7 +368,7 @@ class _MyHomePageState extends State<MyHomePage> {
           childCount: runningTimers.length,
         ),
       );
-    } else {
+    } else if (elapsedTimers.isEmpty) {
       return SliverFillRemaining(
         child: Center(
           child: Padding(
@@ -350,14 +392,13 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
         ),
       );
+    } else {
+      return SliverToBoxAdapter(child: Container());
     }
   }
 
   buildRunningTimerCards(
-    List<RunningTimer> runningTimers,
-    int index,
-    containerStyle,
-  ) {
+      List<RunningTimer> runningTimers, int index, containerStyle) {
     Color color = getTextColor(containerStyle, context);
 
     return GestureDetector(
@@ -380,23 +421,18 @@ class _MyHomePageState extends State<MyHomePage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Flex(
-                              direction: Axis.vertical,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  flex: 2,
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(
-                                        bottom: 8.0, top: 8.0),
-                                    child: Text(runningTimers[index].title,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .headlineMedium!
-                                            .apply(color: color)),
-                                  ),
-                                ),
-                              ]),
+                          FittedBox(
+                            fit: BoxFit.contain,
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                  bottom: 8.0, top: 8.0, right: 8.0),
+                              child: Text(runningTimers[index].title,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineMedium!
+                                      .apply(color: color)),
+                            ),
+                          ),
                           Text(
                               "Time: " +
                                   printDuration(runningTimers[index].duration),
@@ -437,11 +473,13 @@ class _MyHomePageState extends State<MyHomePage> {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Flexible(
-                    flex: 2,
+                  FittedBox(
+                    fit: BoxFit.contain,
                     child: Padding(
-                      padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                      padding: const EdgeInsets.only(
+                          bottom: 8.0, top: 8.0, right: 12.0),
                       child: Text(
                         runningTimers[index].title,
                         style: Theme.of(context)
@@ -528,16 +566,16 @@ class _MyHomePageState extends State<MyHomePage> {
   soundAlarm() async {
     autoStopAlarm = AppPreferences.of(context).autoStopAlarm;
 
-    if (!autoStopAlarm) cache.play(warning);
+    if (!autoStopAlarm) cache.play(_warning);
 
     if (player.state == PlayerState.PLAYING) {
       return;
     }
 
     if (autoStopAlarm) {
-      player = await cache.play(alarm);
+      player = await cache.play(_alarm);
     } else {
-      player = await cache.loop(alarm);
+      player = await cache.loop(_alarm);
     }
   }
 
@@ -595,11 +633,13 @@ class _MyHomePageState extends State<MyHomePage> {
               padding: const EdgeInsets.only(bottom: 8.0),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Flexible(
-                      flex: 2,
+                    FittedBox(
+                      fit: BoxFit.contain,
                       child: Padding(
-                        padding: const EdgeInsets.only(bottom: 6.0, top: 6.0),
+                        padding: const EdgeInsets.only(
+                            bottom: 6.0, top: 6.0, right: 12.0),
                         child: Text(
                           elapsedTimers[index].title,
                           style: Theme.of(context)
@@ -616,11 +656,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     Padding(
                         padding: const EdgeInsets.only(top: 4.0),
                         child: Text(
-                            "Ended: ${formatDate(elapsedTimers[index].startTime.add(elapsedTimers[index].duration), [
-                                  HH,
-                                  ':',
-                                  nn
-                                ])}",
+                            "Ended: ${simplyFormat(elapsedTimers[index].startTime.add(elapsedTimers[index].duration))}",
                             style: TextStyle(color: color)))
                   ]),
             )),
@@ -683,5 +719,30 @@ class _MyHomePageState extends State<MyHomePage> {
         runningTimers[index].startTime.add(runningTimers[index].duration);
     Duration balance = endTime.difference(DateTime.now());
     return balance;
+  }
+
+  buildAdBanner1() {
+    if (elapsedTimers.isNotEmpty) {
+      return SliverToBoxAdapter(
+          child: SizedBox(
+        height: 50,
+        child: AdWidget(ad: _banner1),
+      ));
+    } else {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
+  }
+
+  buildAdBanner2() {
+    if ((elapsedTimers.isEmpty && runningTimers.isNotEmpty) ||
+        (elapsedTimers.isNotEmpty && runningTimers.length > 4)) {
+      return SliverToBoxAdapter(
+          child: SizedBox(
+        height: 50,
+        child: AdWidget(ad: _banner2),
+      ));
+    } else {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
   }
 }

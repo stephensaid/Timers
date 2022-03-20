@@ -1,7 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:provider/provider.dart';
 import 'package:timers/utils/timer_card.dart';
+import 'ad_state.dart';
 import 'create_timer.dart';
 import 'models/timers.dart';
 import 'utils/extensions.dart';
@@ -17,9 +20,38 @@ class MaintainTimers extends StatefulWidget {
 class _MaintainTimersState extends State<MaintainTimers> {
   List<MyTimer> timers = [];
 
+  bool _isAdLoaded = false;
+  late InterstitialAd _interstitalAd;
+
+  void onAdLoaded(InterstitialAd ad) {
+    setState(() {
+      _interstitalAd = ad;
+      _isAdLoaded = true;
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final adState = Provider.of<AdState>(context);
+
+    adState.initialization.then((status) {
+      setState(() {
+        InterstitialAd.load(
+          adUnitId: adState.interstitialAdUnitId,
+          request: const AdRequest(),
+          adLoadCallback: InterstitialAdLoadCallback(
+              onAdLoaded: onAdLoaded, onAdFailedToLoad: (error) {}),
+        );
+      });
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+
     getTimers();
   }
 
@@ -38,19 +70,32 @@ class _MaintainTimersState extends State<MaintainTimers> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Maintain timers")),
-      floatingActionButton: FloatingActionButton(
-        child: const Icon(Icons.add),
-        onPressed: () async {
-          await Navigator.of(context).push(MaterialPageRoute(
-            fullscreenDialog: true,
-            builder: (BuildContext context) => CreateTimer(),
-          ));
-          await getTimers();
-        },
+    return WillPopScope(
+      onWillPop: () async {
+        if (_isAdLoaded) {
+          _interstitalAd.show();
+        }
+        Navigator.of(context).pop();
+        return false;
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text("Maintain timers"),
+          // automaticallyImplyLeading: false,
+          // leading: const Icon(Icons.arrow_back),
+        ),
+        floatingActionButton: FloatingActionButton(
+          child: const Icon(Icons.add),
+          onPressed: () async {
+            await Navigator.of(context).push(MaterialPageRoute(
+              fullscreenDialog: true,
+              builder: (BuildContext context) => CreateTimer(),
+            ));
+            await getTimers();
+          },
+        ),
+        body: _listTimers(),
       ),
-      body: _listTimers(),
     );
   }
 
@@ -172,18 +217,18 @@ class _MaintainTimersState extends State<MaintainTimers> {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Flexible(
-                    flex: 2,
+                  FittedBox(
+                    fit: BoxFit.contain,
                     child: Padding(
-                      padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
-                      child: Text(
-                        timers[index].title,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineMedium!
-                            .apply(color: color),
-                      ),
+                      padding: const EdgeInsets.only(
+                          bottom: 8.0, top: 8.0, right: 12.0),
+                      child: Text(timers[index].title,
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineMedium!
+                              .apply(color: color)),
                     ),
                   ),
                   Text("Time: " + printDuration(timers[index].duration),
