@@ -45,7 +45,15 @@ class _CreateTimerState extends State<CreateTimer> {
       useWhiteForeground(colors[13]) ? Colors.white : Colors.black;
   bool editing = false;
   int index = -1;
-  TextEditingController titleField = TextEditingController(text: "");
+  TextEditingController titleField = TextEditingController();
+  String? get _errorText {
+    final text = titleField.value.text;
+    if (text.isEmpty) {
+      return "Can't be empty";
+    }
+    return null;
+  }
+
   int _seconds = 0;
   int _minutes = 0;
   int _hours = 0;
@@ -121,9 +129,11 @@ class _CreateTimerState extends State<CreateTimer> {
                     padding: const EdgeInsets.symmetric(
                         vertical: 16, horizontal: 18.0),
                     child: TextFormField(
+                      maxLength: 20,
                       textCapitalization: TextCapitalization.words,
                       controller: titleField,
                       decoration: InputDecoration(
+                        errorText: _errorText,
                         border: InputBorder.none,
                         filled: true,
                         labelText: 'Title',
@@ -167,7 +177,7 @@ class _CreateTimerState extends State<CreateTimer> {
                             haptics: true,
                             value: _minutes.toInt(),
                             minValue: 0,
-                            maxValue: 60,
+                            maxValue: 59,
                             zeroPad: true,
                             itemWidth: 60,
                             infiniteLoop: true,
@@ -180,7 +190,7 @@ class _CreateTimerState extends State<CreateTimer> {
                           NumberPicker(
                             value: _seconds.toInt(),
                             minValue: 0,
-                            maxValue: 60,
+                            maxValue: 50,
                             itemWidth: 60,
                             zeroPad: true,
                             step: 10,
@@ -196,6 +206,30 @@ class _CreateTimerState extends State<CreateTimer> {
                   ),
                   Row(
                     children: [
+                      (index >= 0)
+                          ? Padding(
+                              padding: const EdgeInsets.all(8.0),
+                              child: TextButton(
+                                onPressed: () async {
+                                  await deleteTimer(index);
+                                  Navigator.of(context).pop();
+                                },
+                                child: Text(
+                                  "DELETE",
+                                  style: TextStyle(
+                                      color:
+                                          Theme.of(context).colorScheme.error),
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                      (index >= 0)
+                          ? Expanded(
+                              child: Flex(
+                                direction: Axis.horizontal,
+                              ),
+                            )
+                          : const SizedBox.shrink(),
                       Padding(
                         padding: const EdgeInsets.all(8.0),
                         child: TextButton(
@@ -232,17 +266,21 @@ class _CreateTimerState extends State<CreateTimer> {
                             },
                             child: const Text("PICK COLOR")),
                       ),
-                      Expanded(
-                        child: Flex(
-                          direction: Axis.horizontal,
-                        ),
-                      ),
+                      (index < 0)
+                          ? Expanded(
+                              child: Flex(
+                                direction: Axis.horizontal,
+                              ),
+                            )
+                          : const SizedBox.shrink(),
                       Padding(
                         padding: const EdgeInsets.all(8.0),
                         child: TextButton(
                             onPressed: () async {
-                              await setTimers();
-                              Navigator.of(context).pop(context);
+                              if (titleField.value.text.isNotEmpty) {
+                                await setTimers();
+                                Navigator.of(context).pop(context);
+                              }
                             },
                             child: const Text("SAVE")),
                       )
@@ -279,5 +317,11 @@ class _CreateTimerState extends State<CreateTimer> {
         children: [for (Color color in colors) child(color)],
       ),
     );
+  }
+
+  Future<void> deleteTimer(int index) async {
+    timers.removeAt(index);
+    timers.map((timer) => timer.toJson()).toList();
+    await widget.storage.writeTimerJson(timers);
   }
 }

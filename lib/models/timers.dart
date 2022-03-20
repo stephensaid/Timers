@@ -38,7 +38,7 @@ class TimerStorage {
       for (var t in jsonResponse) {
         MyTimer timer = MyTimer(
           t['title'],
-          Duration(minutes: t['duration']),
+          Duration(seconds: t['duration']),
           t['color'].toString().toColor(),
           t['foreColor'].toString().toColor(),
         );
@@ -75,7 +75,7 @@ class MyTimer {
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> map = <String, dynamic>{};
     map['title'] = title;
-    map['duration'] = duration.inMinutes;
+    map['duration'] = duration.inSeconds;
     map['color'] = colorToString(color);
     map['foreColor'] = colorToString(foreColor);
     return map;
