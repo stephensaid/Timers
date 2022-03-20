@@ -124,7 +124,6 @@ class _MyHomePageState extends State<MyHomePage> {
 
     adState.initialization.then((status) {
       setState(() {
-        
         _banner1 = BannerAd(
             size: AdSize.banner,
             adUnitId: adState.bannerAdUnitId,
@@ -311,11 +310,13 @@ class _MyHomePageState extends State<MyHomePage> {
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Flexible(
-                  flex: 2,
+                FittedBox(
+                  fit: BoxFit.contain,
                   child: Padding(
-                    padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                    padding: const EdgeInsets.only(
+                        bottom: 8.0, top: 8.0, right: 8.0),
                     child: Text(
                       timers[index].title,
                       style: Theme.of(context)
@@ -397,10 +398,7 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   buildRunningTimerCards(
-    List<RunningTimer> runningTimers,
-    int index,
-    containerStyle,
-  ) {
+      List<RunningTimer> runningTimers, int index, containerStyle) {
     Color color = getTextColor(containerStyle, context);
 
     return GestureDetector(
@@ -423,23 +421,18 @@ class _MyHomePageState extends State<MyHomePage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Flex(
-                              direction: Axis.vertical,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  flex: 2,
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(
-                                        bottom: 8.0, top: 8.0),
-                                    child: Text(runningTimers[index].title,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .headlineMedium!
-                                            .apply(color: color)),
-                                  ),
-                                ),
-                              ]),
+                          FittedBox(
+                            fit: BoxFit.contain,
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                  bottom: 8.0, top: 8.0, right: 8.0),
+                              child: Text(runningTimers[index].title,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineMedium!
+                                      .apply(color: color)),
+                            ),
+                          ),
                           Text(
                               "Time: " +
                                   printDuration(runningTimers[index].duration),
@@ -480,11 +473,13 @@ class _MyHomePageState extends State<MyHomePage> {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Flexible(
-                    flex: 2,
+                  FittedBox(
+                    fit: BoxFit.contain,
                     child: Padding(
-                      padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                      padding: const EdgeInsets.only(
+                          bottom: 8.0, top: 8.0, right: 12.0),
                       child: Text(
                         runningTimers[index].title,
                         style: Theme.of(context)
@@ -638,11 +633,13 @@ class _MyHomePageState extends State<MyHomePage> {
               padding: const EdgeInsets.only(bottom: 8.0),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Flexible(
-                      flex: 2,
+                    FittedBox(
+                      fit: BoxFit.contain,
                       child: Padding(
-                        padding: const EdgeInsets.only(bottom: 6.0, top: 6.0),
+                        padding: const EdgeInsets.only(
+                            bottom: 6.0, top: 6.0, right: 12.0),
                         child: Text(
                           elapsedTimers[index].title,
                           style: Theme.of(context)

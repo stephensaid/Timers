@@ -217,18 +217,18 @@ class _MaintainTimersState extends State<MaintainTimers> {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Flexible(
-                    flex: 2,
+                  FittedBox(
+                    fit: BoxFit.contain,
                     child: Padding(
-                      padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
-                      child: Text(
-                        timers[index].title,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineMedium!
-                            .apply(color: color),
-                      ),
+                      padding: const EdgeInsets.only(
+                          bottom: 8.0, top: 8.0, right: 12.0),
+                      child: Text(timers[index].title,
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineMedium!
+                              .apply(color: color)),
                     ),
                   ),
                   Text("Time: " + printDuration(timers[index].duration),
