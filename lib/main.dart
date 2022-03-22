@@ -1,3 +1,8 @@
+// // TODO: Choose alarm sound
+// // TODO: Notifications if screen is off and alarm goes off
+// // TODO: Dismiss alarm by waving
+// // TODO: Clear elapsed timers by hand gesture
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
