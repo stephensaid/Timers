@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
+import 'package:timers/utils/extensions.dart';
 
 import 'app_preferences.dart';
 
@@ -43,7 +44,6 @@ class ChangeThemeButtonWidget extends StatelessWidget {
   }
 }
 
-
 class GetColorDialog extends StatelessWidget {
   const GetColorDialog({Key? key}) : super(key: key);
 
@@ -82,7 +82,8 @@ myThemes(BuildContext context, String theme, Color themeColor) {
       return ThemeData.dark().copyWith(
         colorScheme: ColorScheme.fromSeed(
           seedColor: themeColor,
-          onSurface: Colors.white70,
+          onSurface: Colors.white,
+          surface: "#242424".toColor(),
         ),
         // textTheme: Typography().englishLike.copyWith(
         //       displayLarge: const TextStyle(fontFamily: 'Nunito'),
