@@ -26,8 +26,10 @@ void main() async {
 
   final prefs = await SharedPreferences.getInstance();
 
-  // create new app preferences controller, which will get the currently selected from shared preferences
+  // create new app preferences controller, which will get settings from shared preferences
   final appPreferences = AppPreferences(prefs);
+
+  //TODO: Lock orientation option
   // SystemChrome.setPreferredOrientations(
   //     [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
 
