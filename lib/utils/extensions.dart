@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'app_preferences.dart';
-
 /// A widget that upon tap attempts to hide the keyboard.
 class KeyboardHider extends StatelessWidget {
   /// Creates a widget that on tap, hides the keyboard.
