@@ -390,7 +390,7 @@ class _CreateTimerState extends State<CreateTimer> {
             ),
             SizedBox(
               height: 50,
-              child: AdWidget(ad: _banner1),
+              child: Center(child: AdWidget(ad: _banner1)),
             ),
           ]),
         ));

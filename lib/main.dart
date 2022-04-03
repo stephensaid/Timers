@@ -104,8 +104,8 @@ class _MyHomePageState extends State<MyHomePage> {
 
   AudioCache cache = AudioCache();
   AudioPlayer player = AudioPlayer();
-  static const String _alarm = 'alarm.mp3';
-  static const String _warning = 'warning.mp3';
+  static const String _alarm = 'audio/alarm.mp3';
+  static const String _warning = 'audio/warning.mp3';
 
   bool autoStopAlarm = true;
 

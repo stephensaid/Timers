@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:introduction_screen/introduction_screen.dart';
-import 'package:timers/utils/extensions.dart';
 
 import 'main.dart';
 import 'utils/app_preferences.dart';
@@ -17,80 +16,110 @@ class MyIntroScreens extends StatelessWidget {
       titleTextStyle: TextStyle(
           fontSize: 30.0, fontWeight: FontWeight.bold, color: Colors.white),
       bodyTextStyle: TextStyle(fontSize: 19.0, color: Colors.white),
-      bodyPadding: EdgeInsets.fromLTRB(16.0, 0.0, 16.0, 16.0),
+      bodyPadding: EdgeInsets.fromLTRB(16.0, 0.0, 16.0, 0.0),
       imagePadding: EdgeInsets.zero,
-      imageFlex: 2,
-      imageAlignment: Alignment.center,
+      fullScreen: true,
+      bodyFlex: 28,
     );
 
     return IntroductionScreen(
+      globalBackgroundColor: Colors.black,
       key: introKey,
-      globalBackgroundColor: "40A5F7".toColor(),
       onDone: () => _onIntroEnd(context),
       showSkipButton: false,
       skipOrBackFlex: 0,
       nextFlex: 0,
       showBackButton: true,
-      back: const Icon(
-        Icons.arrow_back,
-        color: Colors.white,
-        size: 20.0,
+      back: const CircleAvatar(
+        backgroundColor: Colors.black87,
+        child: Icon(
+          Icons.arrow_back,
+          color: Colors.white,
+          size: 20.0,
+        ),
       ),
-      next: const Text("Next",
-          style: TextStyle(
-              fontSize: 14.0,
-              fontWeight: FontWeight.w600,
-              color: Colors.white)),
-      done: const Text('Done',
-          style: TextStyle(
-              fontSize: 14.0,
-              fontWeight: FontWeight.w600,
-              color: Colors.white)),
+      next: Container(
+        decoration: const BoxDecoration(
+          color: Colors.black87,
+          borderRadius: BorderRadius.all(
+            Radius.circular(25.0),
+          ),
+        ),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 18.0, vertical: 12.0),
+          child: Text("Next",
+              style: TextStyle(
+                  fontSize: 14.0,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white)),
+        ),
+      ),
+      done: Container(
+        decoration: const BoxDecoration(
+          color: Colors.black87,
+          borderRadius: BorderRadius.all(
+            Radius.circular(25.0),
+          ),
+        ),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 18.0, vertical: 12.0),
+          child: Text('Done',
+              style: TextStyle(
+                  fontSize: 14.0,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white)),
+        ),
+      ),
       curve: Curves.fastLinearToSlowEaseIn,
       controlsPadding: kIsWeb
           ? const EdgeInsets.all(12.0)
           : const EdgeInsets.fromLTRB(18.0, 4.0, 18.0, 18.0),
-      isProgress: false,
-      // dotsDecorator: DotsDecorator(
-      //   size: const Size(10.0, 10.0),
-      //   color: Colors.grey.shade200,
-      //   activeSize: const Size(28.0, 10.0),
-      //   activeColor: Colors.black54,
-      //   activeShape: const RoundedRectangleBorder(
-      //     borderRadius: BorderRadius.all(Radius.circular(25.0)),
-      //   ),
-      // ),
-      // dotsContainerDecorator: const ShapeDecoration(
-      //   // color: Colors.black87,
-      //   shape: RoundedRectangleBorder(
-      //     borderRadius: BorderRadius.all(Radius.circular(8.0)),
-      //   ),
-      // ),
+      isProgress: true,
+      dotsDecorator: DotsDecorator(
+        size: const Size(10.0, 10.0),
+        color: Colors.grey.shade400,
+        activeSize: const Size(28.0, 10.0),
+        activeColor: Colors.black87,
+        activeShape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(25.0)),
+        ),
+      ),
+      dotsContainerDecorator: const ShapeDecoration(
+        // color: Colors.black87,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(8.0)),
+        ),
+      ),
       pages: [
         PageViewModel(
-          title: "Create timers",
+          title: "Run multiple timers simultaneously",
+          body: "",
+          image: _buildImage('onboarding/intro3.png'),
+          decoration: pageDecoration,
+        ),
+        PageViewModel(
+          title: "Quickly start a timer from presets",
+          body: "",
+          image: _buildImage('onboarding/intro7.png'),
+          decoration: pageDecoration,
+        ),
+        PageViewModel(
+          title: "Create presets",
+          body: "Create, customise and edit multiple timer preset.",
+          image: _buildImage('onboarding/intro1.png'),
+          decoration: pageDecoration,
+        ),
+        PageViewModel(
+          title: "Customisable",
+          body: "Give each preset a different colour.",
+          image: _buildImage('onboarding/intro4.png'),
+          decoration: pageDecoration,
+        ),
+        PageViewModel(
+          title: "Custom theme options",
           body:
-              "Create, customise, edit and sort multiple timers by naming and colouring them and uploading your own images.",
-          image: _buildImage('intro1.png'),
-          decoration: pageDecoration,
-        ),
-        PageViewModel(
-          title: "Sort, edit, and delete timers",
-          body: "Drag to sort timers, swipe left to edit or right to delete.",
-          image: _buildImage('intro2.png'),
-          decoration: pageDecoration,
-        ),
-        PageViewModel(
-          title: "Customize",
-          body:
-              "Select a prefered style for your timers, pick a light or dark theme and set a theme colour to customize the app to your liking.",
-          image: _buildImage('intro3.png'),
-          decoration: pageDecoration,
-        ),
-        PageViewModel(
-          title: "Track multiple timers",
-          body: "Run and reuse multiple instances of your timers.",
-          image: _buildImage('intro4.png'),
+              "Toggle light or dark theme and select your preferred color seed.",
+          image: _buildImage('onboarding/intro5.png'),
           decoration: pageDecoration,
         ),
       ],
