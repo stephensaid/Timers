@@ -208,8 +208,8 @@ class SettingsState extends State<SettingsPage> {
         const Spacer(),
         TextButton(
           onPressed: () async {
-            String _url = "https://www.freepik.com/vectors/computer";
-            if (!await launch(_url)) throw 'Could not launch $_url';
+            Uri _url = "https://www.freepik.com/vectors/computer" as Uri;
+            if (!await launchUrl(_url)) throw 'Could not launch $_url';
           },
           child: const Text(
             "Vector images created by macrovector - www.freepik.com",
