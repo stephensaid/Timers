@@ -1,16 +1,18 @@
-# timers
+# Timers
 
-A new Flutter project.
+Kitchen timers that run side by side, for Android. The design matches the [Kitchen-Timers](https://github.com/stephensaid/Kitchen-Timers) web app.
 
-## Getting Started
+- `lib/store.dart`: everything the app remembers, and what each button does
+- `lib/alarm.dart`: the alarm. Android does the ringing, so it works with the phone locked or another app open.
+- `lib/home.dart`, `expired.dart`, `presets.dart`, `settings.dart`: the screens
+- `test/app_test.dart`: tests for all of it (`flutter test`)
 
-This project is a starting point for a Flutter application.
+The alarm sounds are drawn during the build by `android/app/build.gradle.kts`.
 
-A few resources to get you started if this is your first Flutter project:
+## Build it
+```
+flutter build apk --release --target-platform android-arm64
+```
+Without `android/key.properties` this makes "Timers preview", which installs next to the real app. With it, the build is signed as the real app (`com.ideasoft.timers`) and can update an installed copy. The file needs `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
 
-- [Lab: Write your first Flutter app](https://flutter.dev/docs/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://flutter.dev/docs/cookbook)
-
-For help getting started with Flutter, view our
-[online documentation](https://flutter.dev/docs), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Only Android has been updated. The `ios` and `windows` folders are left over from version 1.
