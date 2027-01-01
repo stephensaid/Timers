@@ -1,748 +1,108 @@
-import 'dart:async';
-
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:provider/provider.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timers/ad_state.dart';
-import 'package:wakelock/wakelock.dart';
-import 'package:audioplayers/audioplayers.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
-import 'create_timer.dart';
-import 'drawer_menu.dart';
-import 'intro_screens.dart';
-import 'maintain_timers.dart';
-import 'models/timers.dart';
-import 'utils/app_preferences.dart';
-import 'utils/extensions.dart';
-import 'utils/theme.dart';
-import 'utils/timer_card.dart';
+import 'alarm.dart';
+import 'expired.dart';
+import 'home.dart';
+import 'store.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // https://stackoverflow.com/questions/53105320/how-to-load-theme-at-beginning-in-fluttter
-  // load the shared preferences from disk before the app is started
-  final initFuture = MobileAds.instance.initialize();
-  final adState = AdState(initFuture);
-
-  final prefs = await SharedPreferences.getInstance();
-
-  // create new app preferences controller, which will get the currently selected from shared preferences
-  final appPreferences = AppPreferences(prefs);
-  SystemChrome.setPreferredOrientations(
-      [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
-
-  runApp(
-    Provider.value(
-      value: adState,
-      builder: (context, child) => MyApp(appPreferences: appPreferences),
-    ),
-  );
+  final alarm = AndroidAlarm();
+  await alarm.init();
+  final store = Store(await SharedPreferences.getInstance(), alarm, await getApplicationDocumentsDirectory());
+  void keepAwake() => WakelockPlus.toggle(enable: store.keepAwake);
+  keepAwake();
+  store.addListener(keepAwake);
+  runApp(TimersApp(store));
 }
 
-class MyApp extends StatelessWidget {
-  final AppPreferences appPreferences;
+class TimersApp extends StatefulWidget {
+  const TimersApp(this.store, {super.key});
 
-  const MyApp({Key? key, required this.appPreferences}) : super(key: key);
+  final Store store;
 
   @override
-  Widget build(BuildContext context) {
-    // // set initial always on setting
-
-    bool _alwaysOn = appPreferences.alwaysOn;
-    Wakelock.toggle(enable: _alwaysOn);
-
-    bool showIntro = appPreferences.showIntro;
-
-    //TODO: to remove this line
-    // appPreferences.setShowIntro(true);
-
-    // use AnimatedBuilder to listen to theme changes (listen to ChangeNotifier)
-    // the app will be rebuilt when the theme changes
-    return AnimatedBuilder(
-      animation: appPreferences,
-      builder: (context, _) {
-        // wrap app in inherited widget to provide the AppPreferences to all pages
-        return AppPreferencesProvider(
-          controller: appPreferences,
-          child: MaterialApp(
-            debugShowCheckedModeBanner: false,
-            title: 'Timers',
-            theme: buildMyTheme(context),
-            home: (showIntro) ? MyIntroScreens() : MyHomePage(),
-          ),
-        );
-      },
-    );
-  }
-
-  buildMyTheme(BuildContext context) {
-    Color themeColor = appPreferences.currentThemeColor;
-
-    switch (appPreferences.currentTheme) {
-      case "dark":
-        return myThemes(context, "darkTheme", themeColor);
-      case "light":
-      default:
-        return myThemes(context, "lightTheme", themeColor);
-    }
-  }
+  State<TimersApp> createState() => _TimersAppState();
 }
 
-class MyHomePage extends StatefulWidget {
-  MyHomePage({Key? key}) : super(key: key);
-  final TimerStorage storage = TimerStorage();
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  final scaffoldKey = GlobalKey<ScaffoldState>();
-  late BannerAd _banner1;
-  late BannerAd _banner2;
-
-  AudioCache cache = AudioCache();
-  AudioPlayer player = AudioPlayer();
-  static const String _alarm = 'alarm.mp3';
-  static const String _warning = 'warning.mp3';
-
-  bool autoStopAlarm = true;
-
-  List<MyTimer> timers = [];
-  List<RunningTimer> runningTimers = [];
-  List<RunningTimer> elapsedTimers = [];
-  // ignore: unused_field
-  late Timer _everySecond;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-
-    final adState = Provider.of<AdState>(context);
-
-    adState.initialization.then((status) {
-      setState(() {
-        _banner1 = BannerAd(
-            size: AdSize.banner,
-            adUnitId: adState.bannerAdUnitId,
-            listener: adState.adListener,
-            request: const AdRequest())
-          ..load();
-
-        _banner2 = BannerAd(
-            size: AdSize.banner,
-            adUnitId: adState.bannerAdUnitId,
-            listener: adState.adListener,
-            request: const AdRequest())
-          ..load();
-      });
-    });
-  }
+class _TimersAppState extends State<TimersApp> {
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
-
-    getTimers();
-
-    _everySecond = Timer.periodic(const Duration(seconds: 1), (Timer t) {
-      setState(() {
-        pruneRunningTimers();
-      });
-    });
-  }
-
-  getTimers() async {
-    await widget.storage.readTimerJson().then((dynamic contents) {
-      setState(() {
-        timers = contents;
-      });
-    });
+    _lifecycle = AppLifecycleListener(
+      onShow: widget.store.resume,
+      onResume: widget.store.resume,
+      onHide: widget.store.pause,
+    );
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
-    return Scaffold(
-      key: scaffoldKey,
-      appBar: AppBar(title: const Text("Timers")),
-      drawer: const Drawer(child: AppDrawerMenu()),
-      floatingActionButton: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          getClearElapsedTimersButton(),
-          if (elapsedTimers.isNotEmpty) const SizedBox(height: 20),
-          FloatingActionButton(
-            elevation: 10.0,
-            onPressed: () async {
-              await getTimers();
-              showModalBottomSheet<void>(
-                context: context,
-                builder: (BuildContext context) {
-                  return Column(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 12.0,
-                          horizontal: 12,
-                        ),
-                        child: Text("Select timer",
-                            style: theme.textTheme.headline6),
-                      ),
-                      Expanded(
-                        child: buildTimersList(),
-                      ),
-                    ],
-                  );
-                },
-              );
-            },
-            child: const Icon(Icons.add),
-          )
-        ],
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.store,
+    builder: (context, _) => MaterialApp(
+      title: 'Timers',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(widget.store.themeColor, widget.store.dark),
+      // On top of every screen and sheet, wherever the user is in the app.
+      builder: (context, child) => Stack(children: [child!, ExpiredSheet(widget.store)]),
+      home: HomePage(widget.store),
+    ),
+  );
+}
+
+ThemeData buildTheme(Color color, bool dark) {
+  Color lighter(double by) => Color.lerp(color, Colors.white, by)!;
+  Color darker(double by) => Color.lerp(color, Colors.black, by)!;
+  final primary = dark ? lighter(0.5) : color;
+  final card = dark ? const Color(0xFF1F242D) : Colors.white;
+  final scheme = ColorScheme.fromSeed(seedColor: color, brightness: dark ? Brightness.dark : Brightness.light).copyWith(
+    primary: primary,
+    onPrimary: dark ? darker(0.7) : Colors.white,
+    primaryContainer: Color.alphaBlend(primary.withValues(alpha: dark ? 0.24 : 0.15), card),
+    onPrimaryContainer: dark ? lighter(0.8) : darker(0.25),
+    surface: card,
+    onSurface: dark ? const Color(0xFFEEF1F6) : const Color(0xFF1B1F27),
+    onSurfaceVariant: dark ? const Color(0xFFAAB3C1) : const Color(0xFF565E6C),
+    outlineVariant: dark ? const Color(0xFF343B47) : const Color(0xFFDDE2EA),
+  );
+  return ThemeData(
+    colorScheme: scheme,
+    scaffoldBackgroundColor: dark ? const Color(0xFF12151B) : const Color(0xFFF3F5F9),
+    appBarTheme: AppBarTheme(
+      backgroundColor: dark ? darker(0.4) : color,
+      foregroundColor: Colors.white,
+      scrolledUnderElevation: 0,
+      toolbarHeight: 60,
+      titleTextStyle: const TextStyle(
+        fontFamily: 'Roboto',
+        fontSize: 21,
+        fontWeight: FontWeight.w500,
+        color: Colors.white,
       ),
-
-      body: CustomScrollView(
-        slivers: [
-          buildElapsedTimersList(),
-          buildAdBanner1(),
-          buildRunningTimersList(),
-          buildAdBanner2()
-        ],
-      ),
-      // getBody(),
-    );
-  }
-
-  buildTimersList() {
-    final theme = Theme.of(context);
-
-    if (timers.isNotEmpty) {
-      return ListView.builder(
-        itemCount: timers.length,
-        itemBuilder: (BuildContext context, int index) {
-          return buildTimerCard(timers, index, containerStyle(context));
-        },
-      );
-    } else {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.only(top: 150.0),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            Icon(
-              Icons.timer_outlined,
-              size: 80,
-              color: theme.colorScheme.onSurface.withOpacity(0.7),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16.0),
-              child: Text("Create a timer",
-                  style: theme.textTheme.headlineSmall?.apply(
-                      color: theme.colorScheme.onSurface.withOpacity(0.7))),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(context).pop(); //close menu
-                Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => CreateTimer(),
-                    ));
-                Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => MaintainTimers(),
-                    ));
-              },
-              child: const Text("Maintain timers"),
-            )
-          ]),
-        ),
-      );
-    }
-  }
-
-  buildTimerCard(timers, index, containerStyle) {
-    Color color = getTextColor(containerStyle, context);
-
-    return GestureDetector(
-      onTap: () {
-        RunningTimer rt = RunningTimer(
-            timers[index].title,
-            timers[index].duration,
-            timers[index].image,
-            timers[index].color,
-            DateTime.now(),
-            timers[index].foreColor);
-
-        setState(() {
-          runningTimers.add(rt);
-
-          runningTimers.sort((a, b) => a.startTime
-              .add(a.duration)
-              .difference(DateTime.now())
-              .inSeconds
-              .toInt()
-              .compareTo(b.startTime
-                  .add(b.duration)
-                  .difference(DateTime.now())
-                  .inSeconds
-                  .toInt()));
-        });
-
-        Navigator.pop(context);
-      },
-      child: Container(
-        height: 100,
-        decoration: getContainerDecoration(context, timers[index].color),
-        child: Row(
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 0, right: 18.0),
-              child: getMyIcon(timers[index], color),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                FittedBox(
-                  fit: BoxFit.contain,
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                        bottom: 8.0, top: 8.0, right: 8.0),
-                    child: Text(
-                      timers[index].title,
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineMedium!
-                          .apply(color: color),
-                    ),
-                  ),
-                ),
-                Text("Time: " + printDuration(timers[index].duration),
-                    style: (TextStyle(color: color)))
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  pruneRunningTimers() {
-    if (runningTimers.isEmpty) return;
-
-    int index = 0;
-
-    do {
-      Duration balance = getTimerBalance(index);
-
-      if (balance.inSeconds >= 1) break;
-
-      if (balance.inSeconds <= 0) {
-        elapsedTimers.add(runningTimers[index]);
-        runningTimers.removeAt(index);
-        soundAlarm();
-        index++;
-      }
-    } while (index <= runningTimers.length);
-  }
-
-  buildRunningTimersList() {
-    final theme = Theme.of(context);
-
-    if (runningTimers.isNotEmpty) {
-      return SliverList(
-        delegate: SliverChildBuilderDelegate(
-          (BuildContext context, int index) {
-            return buildRunningTimerCards(
-                runningTimers, index, containerStyle(context));
-          },
-          childCount: runningTimers.length,
-        ),
-      );
-    } else if (elapsedTimers.isEmpty) {
-      return SliverFillRemaining(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 150.0),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.timer_outlined,
-                    size: 80,
-                    color: theme.colorScheme.onSurface.withOpacity(0.7),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16.0),
-                    child: Text("Start a timer",
-                        style: theme.textTheme.headlineSmall?.apply(
-                            color:
-                                theme.colorScheme.onSurface.withOpacity(0.7))),
-                  ),
-                ]),
-          ),
-        ),
-      );
-    } else {
-      return SliverToBoxAdapter(child: Container());
-    }
-  }
-
-  buildRunningTimerCards(
-      List<RunningTimer> runningTimers, int index, containerStyle) {
-    Color color = getTextColor(containerStyle, context);
-
-    return GestureDetector(
-      onDoubleTap: () {
-        showDialog(
-            context: context,
-            builder: (BuildContext context) {
-              return AlertDialog(
-                contentPadding: EdgeInsets.zero,
-                elevation: 24.0,
-                title: const Text("Delete timer"),
-                content: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 18.0),
-                  child: Container(
-                    height: 100,
-                    decoration: getContainerDecoration(
-                        context, runningTimers[index].color),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.contain,
-                            child: Padding(
-                              padding: const EdgeInsets.only(
-                                  bottom: 8.0, top: 8.0, right: 8.0),
-                              child: Text(runningTimers[index].title,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineMedium!
-                                      .apply(color: color)),
-                            ),
-                          ),
-                          Text(
-                              "Time: " +
-                                  printDuration(runningTimers[index].duration),
-                              style: TextStyle(color: color))
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                actions: [
-                  TextButton(
-                    child: const Text('CANCEL'),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  TextButton(
-                    child: const Text('DELETE',
-                        style: TextStyle(color: Colors.red)),
-                    onPressed: () {
-                      setState(() {
-                        runningTimers.removeAt(index);
-                      });
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                ],
-              );
-            });
-      },
-      child: Container(
-        height: 100,
-        decoration: getContainerDecoration(context, runningTimers[index].color),
-        child: Row(
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 0, right: 18.0),
-              child: getMyIcon(runningTimers[index], color),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.contain,
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                          bottom: 8.0, top: 8.0, right: 12.0),
-                      child: Text(
-                        runningTimers[index].title,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineMedium!
-                            .apply(color: color),
-                      ),
-                    ),
-                  ),
-                  Text(
-                    "Time: " + printDuration(runningTimers[index].duration),
-                    style: TextStyle(color: color),
-                  )
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(right: 20.0),
-              child: getTimeBalance(index, color),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  getTimeBalance(int index, Color color) {
-    final theme = Theme.of(context);
-    String twoDigits(int n) => n.toString().padLeft(2, "0");
-    Duration balance = getTimerBalance(index);
-
-    if (balance.inMinutes < 1) {
-      // SECONDS
-      return RichText(
-        text: TextSpan(
-            text: balance.inSeconds.toString(),
-            style: theme.textTheme.displaySmall?.apply(color: color),
-            children: [
-              TextSpan(
-                  text: "s",
-                  style: theme.textTheme.headlineSmall?.apply(color: color))
-            ]),
-      );
-    } else if (balance.inHours < 1) {
-      // MINUTES SECONDS
-      return RichText(
-        text: TextSpan(
-            text: balance.inMinutes.toString(),
-            style: theme.textTheme.displaySmall?.apply(color: color),
-            children: [
-              TextSpan(
-                text: "m ",
-                style: theme.textTheme.bodyLarge?.apply(color: color),
-              ),
-              TextSpan(
-                  text: (balance.inSeconds.remainder(60)).toString(),
-                  style: theme.textTheme.headlineSmall?.apply(color: color)),
-            ]),
-      );
-    } else {
-      // HOURS MINUTES SECONDS
-      return RichText(
-        text: TextSpan(
-            text: balance.inHours.toString(),
-            style: theme.textTheme.headlineSmall?.apply(color: color),
-            children: [
-              TextSpan(
-                  text: ":",
-                  style: theme.textTheme.bodyLarge?.apply(color: color)),
-              TextSpan(
-                  text: (twoDigits(balance.inMinutes.remainder(60))).toString(),
-                  style: theme.textTheme.headlineSmall?.apply(color: color)),
-              TextSpan(
-                  text: "m ",
-                  style: theme.textTheme.bodyLarge?.apply(color: color)),
-              TextSpan(
-                  text: (balance.inSeconds.remainder(60)).toString(),
-                  style: theme.textTheme.headlineSmall?.apply(color: color)),
-            ]),
-      );
-    }
-  }
-
-  soundAlarm() async {
-    autoStopAlarm = AppPreferences.of(context).autoStopAlarm;
-
-    if (!autoStopAlarm) cache.play(_warning);
-
-    if (player.state == PlayerState.PLAYING) {
-      return;
-    }
-
-    if (autoStopAlarm) {
-      player = await cache.play(_alarm);
-    } else {
-      player = await cache.loop(_alarm);
-    }
-  }
-
-  buildElapsedTimersList() {
-    if (elapsedTimers.isNotEmpty) {
-      elapsedTimers.sort((a, b) => b.startTime
-          .add(b.duration)
-          .difference(DateTime.now())
-          .inSeconds
-          .toInt()
-          .compareTo(a.startTime
-              .add(a.duration)
-              .difference(DateTime.now())
-              .inSeconds
-              .toInt()));
-
-      return SliverList(
-        delegate: SliverChildBuilderDelegate(
-          (BuildContext context, int index) {
-            return buildElapsedTimerCards(
-                elapsedTimers, index, containerStyle(context));
-          },
-          childCount: elapsedTimers.length,
-        ),
-      );
-    } else {
-      return SliverToBoxAdapter(
-        child: Container(),
-      );
-    }
-  }
-
-  buildElapsedTimerCards(
-      List<RunningTimer> elapsedTimers, int index, containerStyle) {
-    Color color = getTextColor(containerStyle, context);
-
-    return GestureDetector(
-      onTap: () {
-        player.stop();
-        setState(() {
-          elapsedTimers.removeAt(index);
-        });
-      },
-      child: Container(
-        height: 100,
-        decoration: getContainerDecoration(context, elapsedTimers[index].color),
-        child: Row(
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 0, right: 18.0),
-              child: getMyIcon(elapsedTimers[index], color),
-            ),
-            Expanded(
-                child: Padding(
-              padding: const EdgeInsets.only(bottom: 8.0),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.contain,
-                      child: Padding(
-                        padding: const EdgeInsets.only(
-                            bottom: 6.0, top: 6.0, right: 12.0),
-                        child: Text(
-                          elapsedTimers[index].title,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineMedium!
-                              .apply(color: color),
-                        ),
-                      ),
-                    ),
-                    Text(
-                      "Time: " + printDuration(elapsedTimers[index].duration),
-                      style: TextStyle(color: color),
-                    ),
-                    Padding(
-                        padding: const EdgeInsets.only(top: 4.0),
-                        child: Text(
-                            "Ended: ${simplyFormat(elapsedTimers[index].startTime.add(elapsedTimers[index].duration))}",
-                            style: TextStyle(color: color)))
-                  ]),
-            )),
-            Padding(
-              padding: const EdgeInsets.only(right: 18.0),
-              child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.alarm_on_outlined, size: 50, color: color),
-                  ]),
-            )
-          ],
-        ),
-      ),
-    );
-  }
-
-  getClearElapsedTimersButton() {
-    if (elapsedTimers.isNotEmpty) {
-      return FloatingActionButton.small(
-        key: UniqueKey(),
-        elevation: 8.0,
-        onPressed: () {
-          showDialog(
-              context: context,
-              builder: (BuildContext context) {
-                return AlertDialog(
-                  elevation: 24.0,
-                  title: const Text("Clear elapsed timers"),
-                  content: const Text("Clear all elapsed timers"),
-                  actions: [
-                    TextButton(
-                      child: const Text('CANCEL'),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                    TextButton(
-                      child: const Text('CLEAR',
-                          style: TextStyle(color: Colors.red)),
-                      onPressed: () {
-                        player.stop();
-                        setState(() {
-                          elapsedTimers.clear();
-                        });
-                        Navigator.of(context).pop();
-                      },
-                    ),
-                  ],
-                );
-              });
-        },
-        child: const Icon(Icons.clear_all),
-      );
-    } else {
-      return Container();
-    }
-  }
-
-  Duration getTimerBalance(index) {
-    DateTime endTime =
-        runningTimers[index].startTime.add(runningTimers[index].duration);
-    Duration balance = endTime.difference(DateTime.now());
-    return balance;
-  }
-
-  buildAdBanner1() {
-    if (elapsedTimers.isNotEmpty) {
-      return SliverToBoxAdapter(
-          child: SizedBox(
-        height: 50,
-        child: AdWidget(ad: _banner1),
-      ));
-    } else {
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
-    }
-  }
-
-  buildAdBanner2() {
-    if ((elapsedTimers.isEmpty && runningTimers.isNotEmpty) ||
-        (elapsedTimers.isNotEmpty && runningTimers.length > 4)) {
-      return SliverToBoxAdapter(
-          child: SizedBox(
-        height: 50,
-        child: AdWidget(ad: _banner2),
-      ));
-    } else {
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
-    }
-  }
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    ),
+    drawerTheme: DrawerThemeData(backgroundColor: card, shape: const RoundedRectangleBorder(), width: 296),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
+      iconSize: 32,
+      sizeConstraints: const BoxConstraints.tightFor(width: 60, height: 60),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    ),
+    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+  );
 }
